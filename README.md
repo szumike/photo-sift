@@ -58,6 +58,25 @@ xcodebuild -project PhotoSift/PhotoSift.xcodeproj -scheme PhotoSift \
 
 Sample session files go in `assets/`, which is git-ignored because of their size.
 
+## Build for everyday use
+
+On any Mac that meets the requirements:
+
+```sh
+git clone git@github.com:szumike/photo-sift.git
+cd photo-sift
+
+# Release build (output: build/Build/Products/Release/PhotoSift.app)
+xcodebuild -project PhotoSift/PhotoSift.xcodeproj -scheme PhotoSift -configuration Release \
+  -destination 'platform=macOS' -derivedDataPath build build
+
+# Install, replacing an older copy (quit PhotoSift first)
+rm -rf /Applications/PhotoSift.app
+cp -R build/Build/Products/Release/PhotoSift.app /Applications/
+```
+
+The app is signed ad hoc, without a developer certificate or notarization. It runs on the Mac that built it. A copy moved to another Mac is blocked by Gatekeeper, so build it there instead. To build a specific release, check out its tag first, e.g. `git checkout v0.8.2`.
+
 ## Repository layout
 
 | Path | Contents |

@@ -9,6 +9,12 @@ All notable changes to Photo Sift. The format follows [Keep a Changelog](https:/
 
 The version lives in `MARKETING_VERSION` in `PhotoSift/PhotoSift.xcodeproj/project.xcproj`. The build number (`CURRENT_PROJECT_VERSION`) goes up by 1 with every release. Every release has a `vX.Y.Z` tag.
 
+## 0.8.2 - 2026-11-30
+
+### Added
+
+- README: how to make a Release build and install it in `/Applications` on another Mac.
+
 ## 0.8.1 - 2026-11-30
 
 ### Added
