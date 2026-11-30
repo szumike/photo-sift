@@ -2,9 +2,10 @@ import PhotoSiftCore
 import SwiftUI
 
 /// The crop rectangle over the whole rotated image: dimmed outside, rule-of-thirds grid, four corner handles,
-/// move by dragging inside, and the size label in original JPEG pixels. The ratio stays 3:2 / 2:3 and the crop
-/// stays inside the rotated image (`CropGeometry.constrainCrop`).
-/// Identifiers: `crop.overlay` (the dimmed area), `crop.box`, `crop.size`, `crop.handle.nw|ne|sw|se`.
+/// four draggable edges, move by dragging inside, and the size label in original JPEG pixels. The ratio stays
+/// 3:2 / 2:3 and the crop stays inside the rotated image (`CropGeometry.constrainCrop`).
+/// Identifiers: `crop.overlay` (the dimmed area), `crop.box`, `crop.size`, `crop.handle.nw|ne|sw|se`,
+/// `crop.edge.n|s|w|e`.
 struct CropOverlay: View {
     let session: Session
     let params: EditParams
@@ -16,6 +17,20 @@ struct CropOverlay: View {
         case nw, ne, sw, se
         var isWest: Bool { self == .nw || self == .sw }
         var isNorth: Bool { self == .nw || self == .ne }
+    }
+
+    /// Dragging an edge resizes about the opposite edge, keeping the crop centred along that edge.
+    private enum Edge: String, CaseIterable {
+        case n, s, w, e
+        var isHorizontal: Bool { self == .n || self == .s }
+        var resizePosition: FrameResizePosition {
+            switch self {
+            case .n: .top
+            case .s: .bottom
+            case .w: .leading
+            case .e: .trailing
+            }
+        }
     }
 
     @State private var dragStart: CGRect?
@@ -55,6 +70,9 @@ struct CropOverlay: View {
                 .gesture(moveGesture)
                 .accessibilityElement(children: .ignore)
                 .accessibilityIdentifier("crop.box")
+            ForEach(Edge.allCases, id: \.self) { edge in
+                edgeView(edge, in: box)
+            }
             ForEach(Handle.allCases, id: \.self) { handle in
                 handleView(handle, at: CGPoint(x: handle.isWest ? box.minX : box.maxX, y: handle.isNorth ? box.minY : box.maxY))
             }
@@ -111,6 +129,40 @@ struct CropOverlay: View {
             .accessibilityIdentifier("crop.handle.\(handle.rawValue)")
     }
 
+    private func edgeView(_ edge: Edge, in box: CGRect) -> some View {
+        let thickness: CGFloat = 16
+        // Leaves the corners to the corner handles.
+        let length = max(0, (edge.isHorizontal ? box.width : box.height) - 28)
+        let center: CGPoint = switch edge {
+        case .n: CGPoint(x: box.midX, y: box.minY)
+        case .s: CGPoint(x: box.midX, y: box.maxY)
+        case .w: CGPoint(x: box.minX, y: box.midY)
+        case .e: CGPoint(x: box.maxX, y: box.midY)
+        }
+        return ZStack {
+            Color.clear
+            Capsule()
+                .fill(.white)
+                .frame(width: edge.isHorizontal ? 20 : 4, height: edge.isHorizontal ? 4 : 20)
+        }
+        .frame(width: edge.isHorizontal ? length : thickness, height: edge.isHorizontal ? thickness : length)
+        .contentShape(Rectangle())
+        .position(center)
+        .pointerStyle(.frameResize(position: edge.resizePosition))
+        .gesture(
+            DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
+                .onChanged { value in
+                    beginDrag()
+                    resize(edge, to: value)
+                }
+                .onEnded { _ in endDrag() }
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel("Krawędź kadru")
+        .accessibilityIdentifier("crop.edge.\(edge.rawValue)")
+    }
+
     private var moveGesture: some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
             .onChanged { value in
@@ -145,6 +197,37 @@ struct CropOverlay: View {
             y: handle.isNorth ? anchorY - height : anchorY,
             width: width, height: height
         ))
+    }
+
+    /// Keeps the opposite edge fixed and the crop centred along the dragged edge, at the exact ratio.
+    private func resize(_ edge: Edge, to value: DragGesture.Value) {
+        let start = dragStart ?? params.crop
+        dragStart = start
+        let ratio = CropGeometry.aspectRatio(for: params.orientation)
+        let aspect = imageSize.width / imageSize.height
+        let pointerX = (value.location.x - imageRect.minX) / imageRect.width
+        let pointerY = (value.location.y - imageRect.minY) / imageRect.height
+        let width: CGFloat
+        switch edge {
+        case .w: width = start.maxX - pointerX
+        case .e: width = pointerX - start.minX
+        case .n: width = (start.maxY - pointerY) * ratio / aspect
+        case .s: width = (pointerY - start.minY) * ratio / aspect
+        }
+        // Normalized height = width * aspect / ratio.
+        let clampedWidth = min(1, max(Self.minimumWidth, width))
+        let height = clampedWidth * aspect / ratio
+        let x: CGFloat = switch edge {
+        case .w: start.maxX - clampedWidth
+        case .e: start.minX
+        case .n, .s: start.midX - clampedWidth / 2
+        }
+        let y: CGFloat = switch edge {
+        case .n: start.maxY - height
+        case .s: start.minY
+        case .w, .e: start.midY - height / 2
+        }
+        setCrop(CGRect(x: x, y: y, width: clampedWidth, height: height))
     }
 
     private func beginDrag() {

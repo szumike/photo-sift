@@ -38,37 +38,63 @@ public enum CropGeometry {
         let halfHeight = halfWidth / ratio
 
         // The centre must keep the crop inside the canvas and, in the image's own (unrotated) frame
-        // where the image is the axis-aligned rect [0,W]x[0,H], inside the image. Both sets are convex
-        // and contain the canvas middle, so slide the centre towards the middle until both hold.
+        // where the image is the axis-aligned rect [0,W]x[0,H], inside the image. Both sets are rectangles
+        // (one rotated) containing the canvas middle; take the point of their intersection nearest to the
+        // wanted centre, so a crop pressed against an edge slides along it instead of jumping back.
         let middle = CGPoint(x: width / 2, y: height / 2)
         let extentX = halfWidth * cosine + halfHeight * sine
         let extentY = halfWidth * sine + halfHeight * cosine
-        func fits(_ point: CGPoint) -> Bool {
-            let local = rotate(point, by: -theta, about: middle)
-            let epsilon = 1e-9
-            return Double(point.x) >= halfWidth - epsilon && Double(point.x) <= width - halfWidth + epsilon
-                && Double(point.y) >= halfHeight - epsilon && Double(point.y) <= height - halfHeight + epsilon
-                && Double(local.x) >= extentX - epsilon && Double(local.x) <= width - extentX + epsilon
-                && Double(local.y) >= extentY - epsilon && Double(local.y) <= height - extentY + epsilon
-        }
-        let wanted = CGPoint(x: crop.midX * width, y: crop.midY * height)
-        func point(at fraction: Double) -> CGPoint {
+        let canvasBounds = (
+            minX: halfWidth, maxX: max(halfWidth, width - halfWidth),
+            minY: halfHeight, maxY: max(halfHeight, height - halfHeight)
+        )
+        let imageBounds = (
+            minX: extentX, maxX: max(extentX, width - extentX),
+            minY: extentY, maxY: max(extentY, height - extentY)
+        )
+        func clampToCanvas(_ point: CGPoint) -> CGPoint {
             CGPoint(
-                x: Double(middle.x) + (Double(wanted.x) - Double(middle.x)) * fraction,
-                y: Double(middle.y) + (Double(wanted.y) - Double(middle.y)) * fraction
+                x: min(max(Double(point.x), canvasBounds.minX), canvasBounds.maxX),
+                y: min(max(Double(point.y), canvasBounds.minY), canvasBounds.maxY)
             )
         }
-        var low = 0.0
-        var high = 1.0
-        if fits(wanted) {
-            low = 1
-        } else {
+        func clampToImage(_ point: CGPoint) -> CGPoint {
+            let local = rotate(point, by: -theta, about: middle)
+            let clamped = CGPoint(
+                x: min(max(Double(local.x), imageBounds.minX), imageBounds.maxX),
+                y: min(max(Double(local.y), imageBounds.minY), imageBounds.maxY)
+            )
+            return rotate(clamped, by: theta, about: middle)
+        }
+        func fits(_ point: CGPoint) -> Bool {
+            let epsilon = 1e-6
+            let local = rotate(point, by: -theta, about: middle)
+            return Double(point.x) >= canvasBounds.minX - epsilon && Double(point.x) <= canvasBounds.maxX + epsilon
+                && Double(point.y) >= canvasBounds.minY - epsilon && Double(point.y) <= canvasBounds.maxY + epsilon
+                && Double(local.x) >= imageBounds.minX - epsilon && Double(local.x) <= imageBounds.maxX + epsilon
+                && Double(local.y) >= imageBounds.minY - epsilon && Double(local.y) <= imageBounds.maxY + epsilon
+        }
+
+        let wanted = CGPoint(x: crop.midX * width, y: crop.midY * height)
+        var canvasCentre = projectOntoIntersection(wanted, clampToCanvas, clampToImage)
+        if !fits(canvasCentre) {
+            // Safety net: slide from the middle (always valid) towards the projected point.
+            let target = canvasCentre
+            var low = 0.0
+            var high = 1.0
             for _ in 0..<40 {
                 let mid = (low + high) / 2
-                if fits(point(at: mid)) { low = mid } else { high = mid }
+                let candidate = CGPoint(
+                    x: Double(middle.x) + (Double(target.x) - Double(middle.x)) * mid,
+                    y: Double(middle.y) + (Double(target.y) - Double(middle.y)) * mid
+                )
+                if fits(candidate) { low = mid } else { high = mid }
             }
+            canvasCentre = CGPoint(
+                x: Double(middle.x) + (Double(target.x) - Double(middle.x)) * low,
+                y: Double(middle.y) + (Double(target.y) - Double(middle.y)) * low
+            )
         }
-        let canvasCentre = point(at: low)
 
         return CGRect(
             x: (canvasCentre.x - halfWidth) / width,
@@ -76,6 +102,27 @@ public enum CropGeometry {
             width: 2 * halfWidth / width,
             height: 2 * halfHeight / height
         )
+    }
+
+    /// Dykstra's alternating projections: converges to the point of A ∩ B nearest to `point`.
+    private static func projectOntoIntersection(
+        _ point: CGPoint,
+        _ projectA: (CGPoint) -> CGPoint,
+        _ projectB: (CGPoint) -> CGPoint
+    ) -> CGPoint {
+        var x = point
+        var p = CGPoint.zero
+        var q = CGPoint.zero
+        for _ in 0..<200 {
+            let y = projectA(CGPoint(x: x.x + p.x, y: x.y + p.y))
+            p = CGPoint(x: x.x + p.x - y.x, y: x.y + p.y - y.y)
+            let next = projectB(CGPoint(x: y.x + q.x, y: y.y + q.y))
+            q = CGPoint(x: y.x + q.x - next.x, y: y.y + q.y - next.y)
+            let moved = hypot(Double(next.x - x.x), Double(next.y - x.y))
+            x = next
+            if moved < 1e-9 { break }
+        }
+        return x
     }
 
     private static func rotate(_ point: CGPoint, by theta: Double, about centre: CGPoint) -> CGPoint {

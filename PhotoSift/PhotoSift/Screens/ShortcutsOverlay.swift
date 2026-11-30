@@ -48,7 +48,7 @@ struct ShortcutsOverlay: View {
             Shortcut(label: "Cofnij / ponów edycję", keys: ["⌘Z", "⇧⌘Z"]),
             Shortcut(label: "Wyjście z edycji / wyczyszczenie zaznaczenia", keys: ["Esc"]),
         ]),
-        Group(title: "Balans bieli", items: [
+        Group(title: "Ustawienia światła i koloru", items: [
             Shortcut(label: "Kopiuj", keys: ["⇧⌘C"]),
             Shortcut(label: "Wklej", keys: ["⇧⌘V"]),
         ]),

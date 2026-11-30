@@ -41,7 +41,9 @@ public struct SidecarStore: Sendable {
             // Edits written before exposure existed have no field: that means 0.
             exposure: Self.double(metadata, "exposure") ?? 0,
             highlights: Self.double(metadata, "highlights") ?? 0,
-            shadows: Self.double(metadata, "shadows") ?? 0
+            shadows: Self.double(metadata, "shadows") ?? 0,
+            contrast: Self.double(metadata, "contrast") ?? 0,
+            vibrance: Self.double(metadata, "vibrance") ?? 0
         )
         return SidecarState(edit: edit, markedForDarkroom: marked, photosAssetID: photosAssetID, markedForDeletion: deletion)
     }
@@ -71,6 +73,8 @@ public struct SidecarStore: Sendable {
             try Self.set(metadata, "exposure", Self.format(edit.exposure))
             try Self.set(metadata, "highlights", Self.format(edit.highlights))
             try Self.set(metadata, "shadows", Self.format(edit.shadows))
+            try Self.set(metadata, "contrast", Self.format(edit.contrast))
+            try Self.set(metadata, "vibrance", Self.format(edit.vibrance))
         }
         try Self.persist(metadata, to: url)
     }

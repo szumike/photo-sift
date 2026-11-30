@@ -12,13 +12,34 @@ public struct SelectionModifiers: OptionSet, Sendable {
     public static let shift = SelectionModifiers(rawValue: 1 << 1)
 }
 
-/// Copied white balance, in slider units (-100...100).
-public struct WhiteBalanceClipboard: Sendable, Equatable {
+/// Copied light and colour settings (everything in "Światło i kolor"); crop, straightening and orientation
+/// stay per photo and are not copied.
+public struct EditClipboard: Sendable, Equatable {
     public var temperature: Double
     public var tint: Double
+    public var exposure: Double
+    public var contrast: Double
+    public var highlights: Double
+    public var shadows: Double
+    public var vibrance: Double
 
-    public init(temperature: Double, tint: Double) {
-        self.temperature = temperature
-        self.tint = tint
+    public init(_ params: EditParams) {
+        temperature = params.temperature
+        tint = params.tint
+        exposure = params.exposure
+        contrast = params.contrast
+        highlights = params.highlights
+        shadows = params.shadows
+        vibrance = params.vibrance
+    }
+
+    public func apply(to params: inout EditParams) {
+        params.temperature = temperature
+        params.tint = tint
+        params.exposure = exposure
+        params.contrast = contrast
+        params.highlights = highlights
+        params.shadows = shadows
+        params.vibrance = vibrance
     }
 }

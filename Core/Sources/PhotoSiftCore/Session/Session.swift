@@ -22,7 +22,7 @@ public final class Session {
     public private(set) var mode: InteractionMode = .browse
     public private(set) var tool: EditTool = .color
     public private(set) var filter: PhotoFilter = .all
-    public private(set) var whiteBalanceClipboard: WhiteBalanceClipboard?
+    public private(set) var editClipboard: EditClipboard?
     public private(set) var deletedCount = 0
     /// Number of photos to export; refreshed after every action that can change it.
     public private(set) var exportCount = 0
@@ -429,20 +429,34 @@ public final class Session {
         toast = Toast("Edycja zresetowana")
     }
 
-    public func copyWhiteBalance() {
+    /// Copies the light and colour settings of the current photo (not crop, straightening or orientation).
+    public func copyEdit() {
         guard let item = currentPhoto else { return }
         let params = editParams(for: item)
-        whiteBalanceClipboard = WhiteBalanceClipboard(temperature: params.temperature, tint: params.tint)
-        toast = Toast(
-            "Skopiowano balans bieli",
-            subtext: "Temp. \(Self.slider(params.temperature)) · Tint \(Self.slider(params.tint))"
-        )
+        editClipboard = EditClipboard(params)
+        toast = Toast("Skopiowano ustawienia", subtext: Self.clipboardSummary(params))
     }
 
-    public func pasteWhiteBalance() {
+    /// "Temp. 25 · Tint -10 · Ekspozycja +0,5 EV"; only the settings that are not zero.
+    private static func clipboardSummary(_ params: EditParams) -> String {
+        var parts: [String] = []
+        if params.exposure != 0 {
+            parts.append("Ekspozycja " + String(format: "%+.1f EV", params.exposure).replacingOccurrences(of: ".", with: ","))
+        }
+        if params.contrast != 0 { parts.append("Kontrast \(slider(params.contrast))") }
+        if params.highlights != 0 { parts.append("Światła \(slider(params.highlights))") }
+        if params.shadows != 0 { parts.append("Cienie \(slider(params.shadows))") }
+        if params.temperature != 0 { parts.append("Temp. \(slider(params.temperature))") }
+        if params.tint != 0 { parts.append("Tint \(slider(params.tint))") }
+        if params.vibrance != 0 { parts.append("Vibrance \(slider(params.vibrance))") }
+        return parts.isEmpty ? "Bez zmian światła i koloru" : parts.joined(separator: " · ")
+    }
+
+    /// Pastes the copied light and colour settings onto the target photos, keeping each one's crop.
+    public func pasteEdit() {
         endEditGesture()
-        guard let clipboard = whiteBalanceClipboard else {
-            toast = Toast("Najpierw skopiuj balans bieli")
+        guard let clipboard = editClipboard else {
+            toast = Toast("Najpierw skopiuj ustawienia")
             return
         }
         var applied = 0
@@ -453,8 +467,7 @@ public final class Session {
                 continue
             }
             var params = editParams(for: item)
-            params.temperature = clipboard.temperature
-            params.tint = clipboard.tint
+            clipboard.apply(to: &params)
             let before = states[item.id]?.edit
             apply(params, to: item)
             recordStep(before: before, for: item.id)
@@ -463,7 +476,7 @@ public final class Session {
         }
         if applied > 0 { refreshExportCount() }
         toast = Toast(
-            "Wklejono balans bieli: \(PolishPlural.photos(applied))",
+            "Wklejono ustawienia: \(PolishPlural.photos(applied))",
             subtext: skipped > 0 ? "Pominięto \(skipped) (Ciemnia lub tylko RAW)" : nil
         )
     }

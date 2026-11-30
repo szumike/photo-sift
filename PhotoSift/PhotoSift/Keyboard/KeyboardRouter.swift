@@ -166,8 +166,8 @@ final class KeyboardRouter {
         switch (modifiers, key) {
         case ([.command], .character("z")): session.undoEdit()
         case ([.command, .shift], .character("z")): session.redoEdit()
-        case ([.command, .shift], .character("c")): session.copyWhiteBalance()
-        case ([.command, .shift], .character("v")): session.pasteWhiteBalance()
+        case ([.command, .shift], .character("c")): session.copyEdit()
+        case ([.command, .shift], .character("v")): session.pasteEdit()
         case ([.command], .character("a")): session.selectAll()
         case ([.command], .character("1")): session.setFilter(.all)
         case ([.command], .character("2")): session.setFilter(.darkroom)

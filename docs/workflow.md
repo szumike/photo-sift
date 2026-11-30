@@ -27,7 +27,7 @@ Pliki o tej samej nazwie bazowej (`DSC01234.JPG` i `DSC01234.ARW`) aplikacja pok
 
 - **Metadane przy każdym zdjęciu:** model aparatu, obiektyw, ISO, przysłona (f), czas naświetlania, ogniskowa, data wykonania.
 - **Zoom** w miejscu kursora, do oceny ostrości: przytrzymanie Z albo przytrzymanie przycisku myszy na zdjęciu. Poziom powiększenia (100 / 150 / 200 / 300%, domyślnie 100%) wybiera się w oknie Ustawienia (⌘,); aplikacja go pamięta. W trakcie zoomu = przybliża, a - oddala o jeden stopień. Zmieniony poziom zostaje zapamiętany i widać go w Ustawieniach.
-- **Przed/po:** przytrzymanie M pokazuje zdjęcie bez zmian światła i koloru (temperatura, tint, ekspozycja). Kadr i prostowanie zostają widoczne.
+- **Przed/po:** przytrzymanie M pokazuje zdjęcie bez zmian światła i koloru (temperatura, tint, ekspozycja, kontrast, vibrance). Kadr i prostowanie zostają widoczne.
 - **Podgląd RAW:** przytrzymanie B pokazuje prawdziwe wywołanie pliku ARW (bez edycji Photo Sift), do porównania z JPEG-iem. Zdjęcie bez RAW-a pokazuje „Brak RAW”.
 - **Pamiętanie pozycji:** po ponownym otwarciu folderu wracam do zdjęcia, na którym skończyłem.
 - **Filtry:** wszystkie, Ciemnia, edytowane, do usunięcia.
@@ -57,7 +57,7 @@ Pliki o tej samej nazwie bazowej (`DSC01234.JPG` i `DSC01234.ARW`) aplikacja pok
 | Edycja: światło i kolor | E |
 | Edycja: kadr i prostowanie | R |
 | Powrót z edycji do przeglądania | D (w narzędziu Kadr także Enter) |
-| Kopiuj / wklej balans bieli | ⇧⌘C / ⇧⌘V |
+| Kopiuj / wklej ustawienia światła i koloru | ⇧⌘C / ⇧⌘V |
 | Resetuj edycję | ⇧⌘R |
 | Cofnij / ponów edycję | ⌘Z / ⇧⌘Z |
 | Wyjście z edycji / wyczyszczenie zaznaczenia | Esc |
@@ -93,14 +93,16 @@ Usunięcie natychmiast przenosi do Kosza cały komplet: JPEG, ARW i XMP. Nie dot
 | Przełącznik orientacji kadru pion/poziom (3:2 ↔ 2:3) | MVP |
 | Prostowanie (obrót o kąt) | MVP |
 | Balans bieli: temperatura i tint | MVP |
-| Kopiowanie balansu bieli na zaznaczone zdjęcia | MVP |
+| Kopiowanie ustawień światła i koloru na zaznaczone zdjęcia (bez kadru) | 0.8 |
 | Ekspozycja | MVP |
+| Kontrast (krzywa S wokół średniej szarości, bez przycinania czerni i bieli) | 0.8 |
+| Vibrance (podbija mało nasycone kolory bardziej niż nasycone, filtr macOS) | 0.8 |
 | Światła i Cienie (highlights / shadows) | zaimplementowane prostym filtrem macOS, **ukryte w interfejsie** (na przyszłość) |
 
 - Edycje to parametry zapisane w pliku XMP. Oryginalny JPEG nigdy nie jest zmieniany.
 - Edycje zostają po eksporcie, więc każdą można później zmienić i wyeksportować ponownie.
 - Zdjęć oznaczonych jako Ciemnia nie da się edytować.
-- ⌘Z cofa, a ⇧⌘Z ponawia edycje bieżącego zdjęcia: suwaki, kadr, kąt, orientację, reset i wklejenie balansu bieli. Krok powstaje dopiero po puszczeniu myszy: całe przeciągnięcie suwaka lub kadru, od wciśnięcia do puszczenia, to jeden krok. Historia jest osobna dla każdego zdjęcia i trwa do zamknięcia folderu. Tylko skróty, bez przycisków. Usuwania, oznaczenia Ciemni, wysyłki do Ciemni i eksportu nie da się cofnąć.
+- ⌘Z cofa, a ⇧⌘Z ponawia edycje bieżącego zdjęcia: suwaki, kadr, kąt, orientację, reset i wklejenie ustawień. Krok powstaje dopiero po puszczeniu myszy: całe przeciągnięcie suwaka lub kadru, od wciśnięcia do puszczenia, to jeden krok. Historia jest osobna dla każdego zdjęcia i trwa do zamknięcia folderu. Tylko skróty, bez przycisków. Usuwania, oznaczenia Ciemni, wysyłki do Ciemni i eksportu nie da się cofnąć.
 - Panel edycji nie pokazuje wskaźnika „Zapisano”: zapis jest automatyczny i nie wymaga uwagi.
 
 ## Ciemnia: do Lightrooma idzie tylko RAW
@@ -151,8 +153,12 @@ Para JPEG + ARW ma wspólny plik `DSC01234.xmp`, a Lightroom czyta go jako plik 
 - Przyciski decyzji na pasku (Usuń, Do usunięcia, Ciemnia, Edycja) to same ikony z podpowiedzią po najechaniu. Gdy okno jest wąskie, filtry pokazują ikony z licznikami zamiast nazw.
 - Suwaki bez dodatkowych linii czy znaczników pod spodem.
 - Dolny kafel panelu bocznego sięga do dołu okna, jak w prototypie.
+- Suwak temperatury ma zakres -200…+200. Wartości -100…+100 działają jak od początku, dalej balans przesuwa się mocniej (do ok. 3000 K / 15000 K).
+- Kadr zmienia się przeciągnięciem rogu albo krawędzi. Przeciągnięcie krawędzi zachowuje proporcję, przeciwległą krawędź i środek kadru wzdłuż przeciąganej krawędzi. Kadr dosunięty do krawędzi zdjęcia przesuwa się wzdłuż niej.
 - Suwak ma fokus klawiatury: strzałki ↑/↓ zmieniają ekspozycję o 0,1 EV, a pozostałe suwaki o 5.
-- Suwaki temperatury, tintu i ekspozycji wyglądają jak w prototypie: cienki tor z gradientem (temperatura niebieski → szary → pomarańczowy, tint zielony → szary → magenta, ekspozycja czarny → szary → biały) i jasny okrągły uchwyt.
+- Suwaki temperatury, tintu i ekspozycji wyglądają jak w prototypie: cienki tor z gradientem (temperatura niebieski → szary → pomarańczowy, tint zielony → szary → magenta, ekspozycja czarny → szary → biały) i jasny okrągły uchwyt. Vibrance ma tor szary → różowy, a kontrast zwykły tor bez gradientu.
+- Kolejność w panelu: Światło (Ekspozycja, Kontrast), Balans bieli (Temperatura, Tint), Kolor (Vibrance).
+- Kopiuj / wklej (⇧⌘C / ⇧⌘V, przyciski przy nagłówku „Światło”) przenosi wszystkie ustawienia światła i koloru: ekspozycję, kontrast, temperaturę, tint i vibrance (także ukryte światła i cienie). Kadr, prostowanie i orientacja zostają na każdym zdjęciu własne. Wklejenie nadpisuje wszystkie te ustawienia, także zerami. W siatce przycisk „Wklej ustawienia” działa na zaznaczone zdjęcia.
 - Ikona aplikacji: wersja „1f · Czerwień” z designu (`docs/design/app-icon-1f.svg`).
 - Nagłówek siatki („4 zdjęcia”, „4 zaznaczone”) bez linii pod spodem.
 - Pasek miniatur pod zdjęciem można schować i pokazać przyciskiem na samym pasku. Aplikacja pamięta ten wybór między uruchomieniami.

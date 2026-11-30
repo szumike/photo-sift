@@ -3,7 +3,8 @@ import CoreImage
 import Foundation
 
 /// Core Image edit pipeline shared by preview and export:
-/// EXIF orientation, rotation by `angle` about the centre, crop, temperature, tint, exposure, highlights and shadows.
+/// EXIF orientation, rotation by `angle` about the centre, crop, temperature, tint, exposure, contrast,
+/// highlights and shadows, vibrance.
 public enum EditRenderer {
     /// Slider (-100...100) to colour mapping constants. Kept here so the whole app shares one mapping.
     public enum WhiteBalance {
@@ -12,15 +13,56 @@ public enum EditRenderer {
         public static let kelvinSpan = 2000.0
         /// Tint shift of the target white point at a slider value of 100 (positive = more magenta).
         public static let tintSpan = 50.0
+        /// Temperature slider limit. Within ±100 the mapping is linear in Kelvin (unchanged since 0.1, so saved
+        /// edits render the same); beyond it the target moves linearly in mireds up to these extremes.
+        public static let temperatureLimit = 200.0
+        public static let warmestKelvin = 3000.0
+        public static let coolestKelvin = 15000.0
+
+        public static func targetKelvin(temperature: Double) -> Double {
+            let t = min(max(temperature, -temperatureLimit), temperatureLimit)
+            guard abs(t) > 100 else { return neutralKelvin - t / 100 * kelvinSpan }
+            let edgeKelvin = neutralKelvin - (t > 0 ? 1 : -1) * kelvinSpan
+            let extremeKelvin = t > 0 ? warmestKelvin : coolestKelvin
+            let fraction = (abs(t) - 100) / (temperatureLimit - 100)
+            let mired = 1e6 / edgeKelvin + (1e6 / extremeKelvin - 1e6 / edgeKelvin) * fraction
+            return 1e6 / mired
+        }
 
         public static func targetNeutral(temperature: Double, tint: Double) -> CIVector {
             // Core Image treats the target as the white point the scene is lit by, so a lower
             // Kelvin target renders the image warmer.
-            CIVector(
-                x: neutralKelvin - temperature / 100 * kelvinSpan,
-                y: -tint / 100 * tintSpan
-            )
+            CIVector(x: targetKelvin(temperature: temperature), y: -tint / 100 * tintSpan)
         }
+    }
+
+    /// Contrast slider (-100...100) as an S-curve on gamma-encoded sRGB values: a blend of the identity and
+    /// smoothstep, pivoting on mid-grey. Black and white stay in place, so nothing clips, and the curve stays
+    /// monotonic over the whole range (positive steepens the midtones, negative flattens them).
+    public enum Contrast {
+        static let samples = 256
+
+        public static func curve(_ x: Double, contrast: Double) -> Double {
+            let weight = min(max(contrast / 100, -1), 1)
+            let c = min(max(x, 0), 1)
+            let smooth = c * c * (3 - 2 * c)
+            return c + weight * (smooth - c)
+        }
+
+        static func curvesData(contrast: Double) -> Data {
+            var values: [Float32] = []
+            values.reserveCapacity(samples * 3)
+            for index in 0..<samples {
+                let y = Float32(curve(Double(index) / Double(samples - 1), contrast: contrast))
+                values += [y, y, y]
+            }
+            return values.withUnsafeBufferPointer { Data(buffer: $0) }
+        }
+    }
+
+    /// Vibrance slider (-100...100) to the `CIVibrance` amount (-1...1).
+    public enum Vibrance {
+        public static func amount(_ vibrance: Double) -> Double { min(max(vibrance / 100, -1), 1) }
     }
 
     /// Slider (-100...100) to highlights/shadows mapping constants.
@@ -88,7 +130,21 @@ public enum EditRenderer {
             filter.setValue(params.exposure, forKey: kCIInputEVKey)
             image = filter.outputImage ?? image
         }
+        if params.contrast != 0 {
+            let filter = CIFilter(name: "CIColorCurves")!
+            filter.setValue(image, forKey: kCIInputImageKey)
+            filter.setValue(Contrast.curvesData(contrast: params.contrast), forKey: "inputCurvesData")
+            filter.setValue(CIVector(x: 0, y: 1), forKey: "inputCurvesDomain")
+            filter.setValue(CGColorSpace(name: CGColorSpace.sRGB)!, forKey: kCIInputColorSpaceKey)
+            image = filter.outputImage ?? image
+        }
         image = adjustHighlightsShadows(image, highlights: params.highlights, shadows: params.shadows)
+        if params.vibrance != 0 {
+            let filter = CIFilter(name: "CIVibrance")!
+            filter.setValue(image, forKey: kCIInputImageKey)
+            filter.setValue(Vibrance.amount(params.vibrance), forKey: kCIInputAmountKey)
+            image = filter.outputImage ?? image
+        }
         return image
     }
 

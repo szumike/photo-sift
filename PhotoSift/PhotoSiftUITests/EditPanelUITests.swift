@@ -46,6 +46,8 @@ final class EditPanelUITests: XCTestCase {
         app.typeKey("e", modifierFlags: [])
         XCTAssertTrue(element(app, "edit.panel").waitForExistence(timeout: 5))
         XCTAssertTrue(element(app, "edit.temperature").exists)
+        XCTAssertTrue(element(app, "edit.contrast").exists)
+        XCTAssertTrue(element(app, "edit.vibrance").exists)
         app.typeKey("r", modifierFlags: [])
         XCTAssertTrue(element(app, "edit.angle").waitForExistence(timeout: 5))
         XCTAssertTrue(element(app, "edit.orientation.landscape").exists)

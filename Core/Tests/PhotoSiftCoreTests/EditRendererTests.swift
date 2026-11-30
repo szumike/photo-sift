@@ -116,6 +116,93 @@ import Testing
         #expect(try meanLuma(url: url, exposure: -1) < base)
     }
 
+    @Test func positiveContrastDarkensShadowsAndBrightensHighlightsWithoutClipping() throws {
+        let change = try regionChange { $0.contrast = 60 }
+        #expect(change.dark < -5)
+        #expect(change.bright > 5)
+        #expect(abs(change.mid) < 3)
+        #expect(change.brightMax < 255)
+    }
+
+    @Test func negativeContrastFlattensTones() throws {
+        let change = try regionChange { $0.contrast = -60 }
+        #expect(change.dark > 5)
+        #expect(change.bright < -5)
+    }
+
+    @Test func contrastCurveKeepsBlackWhiteAndMidGreyAndIsMonotonic() {
+        for contrast in [-100.0, -40, 40, 100] {
+            #expect(abs(EditRenderer.Contrast.curve(0, contrast: contrast)) < 1e-12)
+            #expect(abs(EditRenderer.Contrast.curve(1, contrast: contrast) - 1) < 1e-12)
+            #expect(abs(EditRenderer.Contrast.curve(0.5, contrast: contrast) - 0.5) < 1e-12)
+            var previous = -1.0
+            for step in 0...100 {
+                let y = EditRenderer.Contrast.curve(Double(step) / 100, contrast: contrast)
+                #expect(y >= previous)
+                previous = y
+            }
+        }
+    }
+
+    @Test func positiveVibranceSaturatesAMutedColour() throws {
+        let muted = CIImage(color: CIColor(red: 0.55, green: 0.45, blue: 0.4)).cropped(to: CGRect(x: 0, y: 0, width: 8, height: 8))
+        func spread(_ vibrance: Double) throws -> Int {
+            var params = EditParams.identity(for: CGSize(width: 8, height: 8))
+            params.vibrance = vibrance
+            let pixels = try rgba(EditRenderer.render(EditRenderer.apply(params, to: muted)))
+            return Int(pixels[0]) - Int(pixels[2])
+        }
+        let base = try spread(0)
+        #expect(try spread(80) > base)
+        #expect(try spread(-80) < base)
+    }
+
+    @Test func temperatureMappingWithinHundredIsUnchanged() {
+        #expect(EditRenderer.WhiteBalance.targetKelvin(temperature: 0) == 6500)
+        #expect(EditRenderer.WhiteBalance.targetKelvin(temperature: 50) == 5500)
+        #expect(EditRenderer.WhiteBalance.targetKelvin(temperature: 100) == 4500)
+        #expect(EditRenderer.WhiteBalance.targetKelvin(temperature: -100) == 8500)
+    }
+
+    @Test func temperatureBeyondHundredReachesTheExtremes() {
+        let wb = EditRenderer.WhiteBalance.self
+        #expect(abs(wb.targetKelvin(temperature: 200) - wb.warmestKelvin) < 1e-6)
+        #expect(abs(wb.targetKelvin(temperature: -200) - wb.coolestKelvin) < 1e-6)
+        #expect(wb.targetKelvin(temperature: 150) < 4500)
+        #expect(wb.targetKelvin(temperature: -150) > 8500)
+        #expect(abs(wb.targetKelvin(temperature: 100.0001) - 4500) < 1)
+        #expect(abs(wb.targetKelvin(temperature: -100.0001) - 8500) < 1)
+    }
+
+    @Test func fullHeightPortraitCropSlidesSidewaysWithAWobblyDrag() {
+        // Landscape 600x400 image, portrait crop at full height: only horizontal movement is possible.
+        let full = CropGeometry.constrainCrop(
+            CGRect(x: 0, y: 0, width: 1, height: 1), orientation: .portrait, angle: 0, imageSize: size
+        )
+        #expect(abs(full.height - 1) < 1e-9)
+        var dragged = full
+        dragged.origin.x += 0.2
+        dragged.origin.y += 0.01
+        let moved = CropGeometry.constrainCrop(dragged, orientation: .portrait, angle: 0, imageSize: size)
+        #expect(abs(moved.minX - (full.minX + 0.2)) < 1e-6)
+        #expect(abs(moved.minY) < 1e-6)
+        #expect(abs(moved.width - full.width) < 1e-9)
+    }
+
+    @Test func rotatedCropAtMaximumSizeSlidesAlongTheFreeAxis() {
+        let full = CropGeometry.constrainCrop(
+            CGRect(x: 0, y: 0, width: 1, height: 1), orientation: .portrait, angle: 5, imageSize: size
+        )
+        var dragged = full
+        dragged.origin.x += 0.1
+        dragged.origin.y += 0.02
+        let moved = CropGeometry.constrainCrop(dragged, orientation: .portrait, angle: 5, imageSize: size)
+        #expect(moved.midX > full.midX + 0.02)
+        // Still inside the rotated image: constraining again changes nothing.
+        let again = CropGeometry.constrainCrop(moved, orientation: .portrait, angle: 5, imageSize: size)
+        #expect(abs(again.minX - moved.minX) < 1e-6 && abs(again.minY - moved.minY) < 1e-6)
+    }
+
     /// Synthetic image: left 40% dark grey, right 40% bright grey, a mid-grey band between, `scale` x 600x400.
     private func tonalImage(scale: CGFloat = 1) -> CIImage {
         let dark = CIImage(color: CIColor(red: 0.15, green: 0.15, blue: 0.15)).cropped(to: CGRect(x: 0, y: 0, width: 240, height: 400))

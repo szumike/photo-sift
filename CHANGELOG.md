@@ -9,6 +9,22 @@ All notable changes to Photo Sift. The format follows [Keep a Changelog](https:/
 
 The version lives in `MARKETING_VERSION` in `PhotoSift/PhotoSift.xcodeproj/project.xcproj`. The build number (`CURRENT_PROJECT_VERSION`) goes up by 1 with every release. Every release has a `vX.Y.Z` tag.
 
+## 0.8.0 - 2026-11-30
+
+### Added
+
+- **Contrast** slider (Światło) and **Vibrance** slider (new Kolor section), -100 to +100. Contrast is an S-curve around mid-grey that never clips black or white; Vibrance uses the macOS vibrance filter, which saturates muted colours more than saturated ones. Both are saved in the XMP, switched off while holding M, and listed in the info panel. Edits without them keep their fingerprint, so earlier exports stay current.
+- **Crop edges are draggable**, not only the corners. Dragging an edge resizes the crop at the same ratio, keeping the opposite edge in place and the crop centred along the dragged edge. A small bar marks the middle of each edge.
+
+### Changed
+
+- **Copy / paste (⇧⌘C / ⇧⌘V) carries all light and colour settings**, not only white balance: exposure, contrast, temperature, tint and vibrance (and the hidden highlights and shadows). Crop, straightening and orientation stay per photo. The buttons moved to the "Światło" header; in the grid the button reads "Wklej ustawienia".
+- **Wider temperature range: -200 to +200.** Values from -100 to +100 look exactly as before, so existing edits do not change. Beyond them the white point moves further, up to about 3000 K (warm) and 15000 K (cool).
+
+### Fixed
+
+- A crop at its maximum size, e.g. right after switching landscape → portrait, no longer jumps back to the centre when dragged. It slides along the edge it touches.
+
 ## 0.7.0 - 2026-11-27
 
 ### Added

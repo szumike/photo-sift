@@ -103,6 +103,24 @@ final class CropUITests: XCTestCase {
     }
 
     @MainActor
+    func testDraggingEdgeChangesSizeKeepingRatio() throws {
+        let app = try launch()
+        app.typeKey("r", modifierFlags: [])
+        let edge = element(app, "crop.edge.e")
+        XCTAssertTrue(edge.waitForExistence(timeout: 5))
+        let before = try cropSize(app)
+        center(edge).click(forDuration: 0.3, thenDragTo: center(edge).withOffset(CGVector(dx: -150, dy: 0)))
+        let deadline = Date().addingTimeInterval(5)
+        var after = try cropSize(app)
+        while after.width >= before.width, Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.1)
+            after = try cropSize(app)
+        }
+        XCTAssertLessThan(after.width, before.width)
+        XCTAssertEqual(after.width / after.height, 1.5, accuracy: 0.02)
+    }
+
+    @MainActor
     func testOrientationChangeGivesPortraitRatio() throws {
         let app = try launch()
         app.typeKey("r", modifierFlags: [])

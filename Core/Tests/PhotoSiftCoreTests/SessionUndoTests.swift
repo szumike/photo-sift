@@ -157,14 +157,14 @@ struct SessionUndoTests {
         #expect(!session.canRedo)
     }
 
-    @Test func undoAfterPasteWhiteBalanceOnThreePhotos() throws {
+    @Test func undoAfterPasteSettingsOnThreePhotos() throws {
         let (session, _) = try make(.init(pairs: ["A1", "A2", "A3"]))
         session.updateEdit { $0.temperature = 40; $0.tint = 4 }
-        session.copyWhiteBalance()
+        session.copyEdit()
         session.undoEdit()
         session.toggleView()
         session.selectAll()
-        session.pasteWhiteBalance()
+        session.pasteEdit()
         for id in ["A1", "A2", "A3"] {
             #expect(session.state(of: id).edit?.temperature == 40)
         }

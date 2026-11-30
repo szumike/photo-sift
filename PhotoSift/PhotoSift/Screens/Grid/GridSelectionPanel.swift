@@ -1,7 +1,7 @@
 import PhotoSiftCore
 import SwiftUI
 
-/// The side-panel box for a multi-selection: its size, "Wklej balans bieli" and "Odznacz".
+/// The side-panel box for a multi-selection: its size, "Wklej ustawienia" and "Odznacz".
 /// Identifiers: `grid.selection`, `grid.selection.title`, `grid.selection.paste`, `grid.selection.clear`.
 struct GridSelectionPanel: View {
     let session: Session
@@ -13,8 +13,8 @@ struct GridSelectionPanel: View {
                 .font(.system(size: 13, weight: .semibold))
                 .accessibilityIdentifier("grid.selection.title")
             HStack(spacing: 6) {
-                Button("Wklej balans bieli") { session.pasteWhiteBalance() }
-                    .disabled(session.whiteBalanceClipboard == nil)
+                Button("Wklej ustawienia") { session.pasteEdit() }
+                    .disabled(session.editClipboard == nil)
                     .help("⇧⌘V")
                     .accessibilityIdentifier("grid.selection.paste")
                 Button("Odznacz") { session.clearSelection() }

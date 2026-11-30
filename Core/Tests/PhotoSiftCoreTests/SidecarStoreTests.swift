@@ -22,7 +22,9 @@ struct SidecarStoreTests {
         tint: -7,
         exposure: 0.75,
         highlights: -30,
-        shadows: 45
+        shadows: 45,
+        contrast: 25,
+        vibrance: -15
     )
 
     private func text(_ url: URL) throws -> String {
@@ -123,6 +125,20 @@ struct SidecarStoreTests {
         var expected = edit
         expected.highlights = 0
         expected.shadows = 0
+        #expect(try store.read(at: url).edit == expected)
+    }
+
+    @Test func missingContrastAndVibranceFieldsReadAsZero() throws {
+        let url = try makeURL()
+        try store.write(SidecarState(edit: edit, markedForDarkroom: false), to: url)
+        let legacy = try text(url)
+            .components(separatedBy: "\n")
+            .filter { !$0.contains("photosift:contrast") && !$0.contains("photosift:vibrance") }
+            .joined(separator: "\n")
+        try legacy.write(to: url, atomically: true, encoding: .utf8)
+        var expected = edit
+        expected.contrast = 0
+        expected.vibrance = 0
         #expect(try store.read(at: url).edit == expected)
     }
 

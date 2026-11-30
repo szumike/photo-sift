@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The look of a slider track, as in the prototype (`.rng`, `.r-temp`, `.r-tint`, `.r-exp`).
 enum SliderTrack {
-    case plain, temperature, tint, exposure
+    case plain, temperature, tint, exposure, vibrance
 
     fileprivate var fill: AnyShapeStyle {
         switch self {
@@ -10,6 +10,7 @@ enum SliderTrack {
         case .temperature: Self.gradient(0x3d7dff, 0xffae2e)
         case .tint: Self.gradient(0x2fcf68, 0xe046c8)
         case .exposure: Self.gradient(0x111111, 0xffffff)
+        case .vibrance: Self.gradient(0x8a8a8a, 0xff4f7b)
         }
     }
 

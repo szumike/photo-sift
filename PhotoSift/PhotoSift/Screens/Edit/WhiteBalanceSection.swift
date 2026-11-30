@@ -1,9 +1,11 @@
 import PhotoSiftCore
 import SwiftUI
 
-/// "Światło i kolor": the exposure, highlights and shadows sliders and "Balans bieli" (temperature and tint sliders with copy and paste buttons).
-/// Identifiers: `edit.copyWB`, `edit.pasteWB`, `edit.temperature`, `edit.temperature.value`,
-/// `edit.tint`, `edit.tint.value`, `edit.exposure`, `edit.exposure.value`,
+/// "Światło i kolor": copy and paste buttons for all of its settings, the exposure, contrast, highlights and
+/// shadows sliders, "Balans bieli" (temperature and tint) and "Kolor" (vibrance).
+/// Identifiers: `edit.copy`, `edit.paste`, `edit.temperature`, `edit.temperature.value`,
+/// `edit.tint`, `edit.tint.value`, `edit.exposure`, `edit.exposure.value`, `edit.contrast`, `edit.contrast.value`,
+/// `edit.vibrance`, `edit.vibrance.value`,
 /// `edit.highlights`, `edit.highlights.value`, `edit.shadows`, `edit.shadows.value`.
 struct WhiteBalanceSection: View {
     let session: Session
@@ -14,12 +16,34 @@ struct WhiteBalanceSection: View {
     var body: some View {
         let params = session.currentEditParams
         VStack(alignment: .leading, spacing: 10) {
-            EditSectionLabel("Światło")
+            HStack {
+                EditSectionLabel("Światło")
+                Spacer()
+                HStack(spacing: 4) {
+                    iconButton("doc.on.doc", help: "Kopiuj ustawienia światła i koloru (⇧⌘C)", id: "edit.copy") {
+                        session.copyEdit()
+                    }
+                    iconButton(
+                        "doc.on.clipboard",
+                        help: pasteHelp,
+                        id: "edit.paste",
+                        disabled: session.editClipboard == nil
+                    ) {
+                        session.pasteEdit()
+                    }
+                }
+            }
             EditSlider(
                 title: "Ekspozycja", id: "edit.exposure",
                 value: binding(params?.exposure ?? 0) { $0.exposure = $1 },
                 range: -2...2, step: 0.05, neutral: 0, track: .exposure, format: Self.formatEV,
                 onEditingChanged: gesture, keyStep: 0.1
+            )
+            EditSlider(
+                title: "Kontrast", id: "edit.contrast",
+                value: binding(params?.contrast ?? 0) { $0.contrast = $1 },
+                range: -100...100, step: 1, neutral: 0, track: .plain, format: Self.format,
+                onEditingChanged: gesture, keyStep: 5
             )
             .padding(.bottom, Self.showsHighlightsShadows ? 0 : 8)
             if Self.showsHighlightsShadows {
@@ -37,27 +61,12 @@ struct WhiteBalanceSection: View {
                 )
                 .padding(.bottom, 8)
             }
-            HStack {
-                EditSectionLabel("Balans bieli")
-                Spacer()
-                HStack(spacing: 4) {
-                    iconButton("doc.on.doc", help: "Kopiuj balans bieli (⇧⌘C)", id: "edit.copyWB") {
-                        session.copyWhiteBalance()
-                    }
-                    iconButton(
-                        "doc.on.clipboard",
-                        help: pasteHelp,
-                        id: "edit.pasteWB",
-                        disabled: session.whiteBalanceClipboard == nil
-                    ) {
-                        session.pasteWhiteBalance()
-                    }
-                }
-            }
+            EditSectionLabel("Balans bieli")
             EditSlider(
                 title: "Temperatura", id: "edit.temperature",
                 value: binding(params?.temperature ?? 0) { $0.temperature = $1 },
-                range: -100...100, step: 1, neutral: 0, track: .temperature, format: Self.format,
+                range: -EditRenderer.WhiteBalance.temperatureLimit...EditRenderer.WhiteBalance.temperatureLimit,
+                step: 1, neutral: 0, track: .temperature, format: Self.format,
                 onEditingChanged: gesture, keyStep: 5
             )
             EditSlider(
@@ -66,14 +75,22 @@ struct WhiteBalanceSection: View {
                 range: -100...100, step: 1, neutral: 0, track: .tint, format: Self.format,
                 onEditingChanged: gesture, keyStep: 5
             )
+            .padding(.bottom, 8)
+            EditSectionLabel("Kolor")
+            EditSlider(
+                title: "Vibrance", id: "edit.vibrance",
+                value: binding(params?.vibrance ?? 0) { $0.vibrance = $1 },
+                range: -100...100, step: 1, neutral: 0, track: .vibrance, format: Self.format,
+                onEditingChanged: gesture, keyStep: 5
+            )
         }
         .padding(.top, 16)
     }
 
     private var pasteHelp: String {
         session.targetIDs.count > 1
-            ? "Wklej balans bieli na \(session.targetIDs.count) zaznaczone (⇧⌘V)"
-            : "Wklej balans bieli (⇧⌘V)"
+            ? "Wklej ustawienia na \(session.targetIDs.count) zaznaczone (⇧⌘V)"
+            : "Wklej ustawienia (⇧⌘V)"
     }
 
     private static func format(_ value: Double) -> String {

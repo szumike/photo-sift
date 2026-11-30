@@ -105,11 +105,11 @@ struct SessionEditTests {
         #expect(session.toast?.text == "Edycja zresetowana")
     }
 
-    @Test func copyAndPasteWhiteBalanceSkipsLocked() throws {
+    @Test func copyAndPasteSettingsSkipsLocked() throws {
         let (session, folder) = try make(.init(pairs: ["A1", "A2", "A3", "A4"]))
         session.updateEdit { $0.temperature = 25; $0.tint = -10 }
-        session.copyWhiteBalance()
-        #expect(session.toast?.text == "Skopiowano balans bieli")
+        session.copyEdit()
+        #expect(session.toast?.text == "Skopiowano ustawienia")
         #expect(session.toast?.subtext == "Temp. 25 · Tint -10")
 
         session.next()
@@ -119,8 +119,8 @@ struct SessionEditTests {
         session.select("A2")
         session.select("A3", modifiers: .command)
         session.select("A4", modifiers: .command)
-        session.pasteWhiteBalance()
-        #expect(session.toast?.text == "Wklejono balans bieli: 2 zdjęcia")
+        session.pasteEdit()
+        #expect(session.toast?.text == "Wklejono ustawienia: 2 zdjęcia")
         #expect(session.toast?.subtext == "Pominięto 1 (Ciemnia lub tylko RAW)")
         #expect(try xmp(folder, "A2").edit?.temperature == 25)
         #expect(try xmp(folder, "A4").edit?.tint == -10)
@@ -128,10 +128,40 @@ struct SessionEditTests {
         #expect(session.isEdited(session.photo(id: "A2")!))
     }
 
+    @Test func copyAndPasteCarriesAllLightAndColourButNotCrop() throws {
+        let (session, _) = try make(.init(pairs: ["A1", "A2"]))
+        session.updateEdit {
+            $0.temperature = 25; $0.tint = -10; $0.exposure = 0.5; $0.contrast = 20
+            $0.highlights = -15; $0.shadows = 30; $0.vibrance = 40
+            $0.crop = CGRect(x: 0.1, y: 0.1, width: 0.5, height: 0.5); $0.angle = 2
+        }
+        session.copyEdit()
+        #expect(session.toast?.subtext == "Ekspozycja +0,5 EV · Kontrast 20 · Światła -15 · Cienie 30 · Temp. 25 · Tint -10 · Vibrance 40")
+        session.next()
+        session.updateEdit { $0.angle = -3 }
+        let before = try #require(session.currentEditParams)
+        session.pasteEdit()
+        let pasted = try #require(session.currentEditParams)
+        #expect(pasted.temperature == 25 && pasted.tint == -10 && pasted.exposure == 0.5)
+        #expect(pasted.contrast == 20 && pasted.highlights == -15 && pasted.shadows == 30 && pasted.vibrance == 40)
+        #expect(pasted.crop == before.crop && pasted.angle == -3 && pasted.orientation == before.orientation)
+    }
+
+    @Test func pastingZeroSettingsResetsLightAndColour() throws {
+        let (session, _) = try make(.init(pairs: ["A1", "A2"]))
+        session.copyEdit()
+        #expect(session.toast?.subtext == "Bez zmian światła i koloru")
+        session.next()
+        session.updateEdit { $0.exposure = 1; $0.vibrance = 20 }
+        session.pasteEdit()
+        #expect(session.currentEditParams?.exposure == 0)
+        #expect(session.currentEditParams?.vibrance == 0)
+    }
+
     @Test func pasteWithoutClipboardShowsMessage() throws {
         let (session, _) = try make(.init(pairs: ["A1"]))
-        session.pasteWhiteBalance()
-        #expect(session.toast?.text == "Najpierw skopiuj balans bieli")
+        session.pasteEdit()
+        #expect(session.toast?.text == "Najpierw skopiuj ustawienia")
     }
 
     @Test func editedFilterListsOnlyEdited() throws {
