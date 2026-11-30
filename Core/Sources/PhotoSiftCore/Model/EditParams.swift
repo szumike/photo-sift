@@ -23,6 +23,10 @@ public struct EditParams: Codable, Equatable, Sendable {
     public var contrast: Double
     /// Vibrance, -100...100; 0 = no change. Saturates muted colours more than saturated ones.
     public var vibrance: Double
+    /// Clarity (local midtone contrast), -100...100; 0 = no change. Hidden tool.
+    public var clarity: Double
+    /// RGB and per-channel tone curves. Hidden tool.
+    public var curves: ToneCurves
 
     public init(
         crop: CGRect,
@@ -34,7 +38,9 @@ public struct EditParams: Codable, Equatable, Sendable {
         highlights: Double = 0,
         shadows: Double = 0,
         contrast: Double = 0,
-        vibrance: Double = 0
+        vibrance: Double = 0,
+        clarity: Double = 0,
+        curves: ToneCurves = .identity
     ) {
         self.crop = crop
         self.orientation = orientation
@@ -46,6 +52,8 @@ public struct EditParams: Codable, Equatable, Sendable {
         self.shadows = shadows
         self.contrast = contrast
         self.vibrance = vibrance
+        self.clarity = clarity
+        self.curves = curves
     }
 
     private static let fullCrop = CGRect(x: 0, y: 0, width: 1, height: 1)
@@ -61,6 +69,7 @@ public struct EditParams: Codable, Equatable, Sendable {
     public var isIdentity: Bool {
         crop == Self.fullCrop && angle == 0 && temperature == 0 && tint == 0 && exposure == 0
             && highlights == 0 && shadows == 0 && contrast == 0 && vibrance == 0
+            && clarity == 0 && curves.isIdentity
     }
 
     /// SHA-256 (first 16 bytes, hex) of a canonical fixed-precision representation.
@@ -78,6 +87,12 @@ public struct EditParams: Codable, Equatable, Sendable {
         }
         if contrast != 0 || vibrance != 0 {
             fields += ["cv", Self.canonical(contrast), Self.canonical(vibrance)]
+        }
+        if clarity != 0 {
+            fields += ["clarity", Self.canonical(clarity)]
+        }
+        if !curves.isIdentity {
+            fields += ["curves"] + ToneCurves.Channel.allCases.map { curves[$0].serialized }
         }
         let canonical = fields.joined(separator: "|")
         return SHA256.hash(data: Data(canonical.utf8))

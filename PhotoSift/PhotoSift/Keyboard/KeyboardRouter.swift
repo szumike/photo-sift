@@ -71,6 +71,11 @@ final class KeyboardRouter {
             window.toggleFullScreen(nil)
             return true
         }
+        // ⇧⌘D (keyCode 2): the hidden tools mode.
+        if modifiers == [.command, .shift] && event.keyCode == 2 {
+            model.hiddenToolsEnabled.toggle()
+            return true
+        }
         if modifiers == .command && key == .character("o") {
             model.chooseFolder()
             return true

@@ -9,6 +9,12 @@ All notable changes to Photo Sift. The format follows [Keep a Changelog](https:/
 
 The version lives in `MARKETING_VERSION` in `PhotoSift/PhotoSift.xcodeproj/project.xcproj`. The build number (`CURRENT_PROJECT_VERSION`) goes up by 1 with every release. Every release has a `vX.Y.Z` tag.
 
+## 0.8.1 - 2026-11-30
+
+### Added
+
+- **Hidden tools mode (⇧⌘D)** for internal testing: app-wide, remembered between launches, not shown anywhere in the interface. It shows a histogram card at the top of the side panel (luminance and R, G, B of the current photo with its edits), the Highlights, Shadows and Clarity sliders and a tone curve editor with RGB / R / G / B curves. Values set there stay in the XMP and apply in preview and export when the mode is off. Edits without them keep their fingerprint.
+
 ## 0.8.0 - 2026-11-30
 
 ### Added

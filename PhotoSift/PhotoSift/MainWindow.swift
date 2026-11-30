@@ -28,6 +28,12 @@ final class AppModel {
     }
     static let zoomLevels: [Double] = [1, 1.5, 2, 3]
 
+    /// Internal testing mode (⇧⌘D): shows the hidden edit tools. App-wide, not per photo, and never
+    /// announced in the interface. Persisted under `ui.hiddenTools`.
+    var hiddenToolsEnabled: Bool {
+        didSet { defaults.set(hiddenToolsEnabled, forKey: Self.hiddenToolsKey) }
+    }
+
     /// Where "Do Ciemni" sends the RAWs; persisted under `darkroom.target`.
     var darkroomTarget: DarkroomTarget {
         didSet { defaults.set(darkroomTarget.rawValue, forKey: Self.darkroomTargetKey) }
@@ -41,6 +47,7 @@ final class AppModel {
     @ObservationIgnored private static let filmstripHiddenKey = "ui.filmstripHidden"
     @ObservationIgnored private static let zoomLevelKey = "ui.zoomLevel"
     @ObservationIgnored private static let darkroomTargetKey = "darkroom.target"
+    @ObservationIgnored private static let hiddenToolsKey = "ui.hiddenTools"
     @ObservationIgnored private let keyboard = KeyboardRouter()
     @ObservationIgnored private var didStart = false
     @ObservationIgnored private var terminationObserver: (any NSObjectProtocol)?
@@ -54,6 +61,7 @@ final class AppModel {
         filmstripHidden = defaults.bool(forKey: Self.filmstripHiddenKey)
         let storedZoom = defaults.double(forKey: Self.zoomLevelKey)
         zoomLevel = Self.zoomLevels.contains(storedZoom) ? storedZoom : 1
+        hiddenToolsEnabled = defaults.bool(forKey: Self.hiddenToolsKey)
         darkroomTarget = defaults.string(forKey: Self.darkroomTargetKey).flatMap(DarkroomTarget.init) ?? .folder
         recentFoldersStore = RecentFoldersStore(defaults: defaults)
         resumeStore = ResumeStore(defaults: defaults)

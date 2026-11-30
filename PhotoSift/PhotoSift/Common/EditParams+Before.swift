@@ -1,7 +1,7 @@
 import PhotoSiftCore
 
 extension EditParams {
-    /// The "Przed / po" view: temperature, tint, exposure, contrast, highlights, shadows and vibrance off; crop and straightening stay applied.
+    /// The "Przed / po" view: temperature, tint, exposure, contrast, highlights, shadows, vibrance, clarity and curves off; crop and straightening stay applied.
     var withoutLightAndColor: EditParams {
         var copy = self
         copy.temperature = 0
@@ -11,6 +11,8 @@ extension EditParams {
         copy.shadows = 0
         copy.contrast = 0
         copy.vibrance = 0
+        copy.clarity = 0
+        copy.curves = .identity
         return copy
     }
 }

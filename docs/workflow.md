@@ -97,13 +97,26 @@ Usunięcie natychmiast przenosi do Kosza cały komplet: JPEG, ARW i XMP. Nie dot
 | Ekspozycja | MVP |
 | Kontrast (krzywa S wokół średniej szarości, bez przycinania czerni i bieli) | 0.8 |
 | Vibrance (podbija mało nasycone kolory bardziej niż nasycone, filtr macOS) | 0.8 |
-| Światła i Cienie (highlights / shadows) | zaimplementowane prostym filtrem macOS, **ukryte w interfejsie** (na przyszłość) |
+| Światła i Cienie (highlights / shadows) | zaimplementowane prostym filtrem macOS, tylko w trybie ukrytym |
+| Clarity, krzywe tonalne RGB / R / G / B | 0.8.1, tylko w trybie ukrytym |
 
 - Edycje to parametry zapisane w pliku XMP. Oryginalny JPEG nigdy nie jest zmieniany.
 - Edycje zostają po eksporcie, więc każdą można później zmienić i wyeksportować ponownie.
 - Zdjęć oznaczonych jako Ciemnia nie da się edytować.
 - ⌘Z cofa, a ⇧⌘Z ponawia edycje bieżącego zdjęcia: suwaki, kadr, kąt, orientację, reset i wklejenie ustawień. Krok powstaje dopiero po puszczeniu myszy: całe przeciągnięcie suwaka lub kadru, od wciśnięcia do puszczenia, to jeden krok. Historia jest osobna dla każdego zdjęcia i trwa do zamknięcia folderu. Tylko skróty, bez przycisków. Usuwania, oznaczenia Ciemni, wysyłki do Ciemni i eksportu nie da się cofnąć.
 - Panel edycji nie pokazuje wskaźnika „Zapisano”: zapis jest automatyczny i nie wymaga uwagi.
+
+## Tryb ukryty (testy wewnętrzne)
+
+- ⇧⌘D włącza i wyłącza tryb ukryty. Przełącznik jest globalny, nie dla jednego zdjęcia, i aplikacja pamięta go między uruchomieniami.
+- Interfejs nigdzie o nim nie informuje: brak komunikatu, wskaźnika i wpisu w ściądze skrótów.
+- W trybie ukrytym panel „Światło i kolor” pokazuje dodatkowo:
+  - suwaki Światła, Cienie i Clarity (w sekcji Światło),
+  - sekcję Krzywa: krzywa tonalna z przełącznikiem RGB / R / G / B. Najpierw działa krzywa kanału, potem krzywa RGB. Kliknięcie dodaje punkt na krzywej, przeciągnięcie przesuwa punkt (skrajne tylko w pionie), wyciągnięcie punktu poza wykres usuwa go. Przycisk ↺ resetuje krzywą bieżącego kanału.
+- Na górze prawego panelu, nad danymi zdjęcia, jest histogram bieżącego zdjęcia z edycjami (z kadrem): jasność na szaro, a na niej kanały R, G, B. Działa w widoku pojedynczym, w siatce i w edycji. Przy przytrzymaniu M pokazuje zdjęcie bez zmian światła i koloru.
+- Clarity to lokalny kontrast: na plusie maska wyostrzająca o dużym promieniu (ok. 1,2% dłuższego boku), na minusie zmiękczenie.
+- Wyłączenie trybu tylko chowa narzędzia. Ustawione wartości zostają w XMP i działają w podglądzie i eksporcie, są kopiowane przez ⇧⌘C / ⇧⌘V i znikają przy przytrzymaniu M.
+- Pola XMP `clarity` i `curveRGB` / `curveRed` / `curveGreen` / `curveBlue` są zapisywane tylko wtedy, gdy są użyte.
 
 ## Ciemnia: do Lightrooma idzie tylko RAW
 

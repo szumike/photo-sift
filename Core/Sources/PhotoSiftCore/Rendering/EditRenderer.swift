@@ -3,8 +3,8 @@ import CoreImage
 import Foundation
 
 /// Core Image edit pipeline shared by preview and export:
-/// EXIF orientation, rotation by `angle` about the centre, crop, temperature, tint, exposure, contrast,
-/// highlights and shadows, vibrance.
+/// EXIF orientation, rotation by `angle` about the centre, crop, temperature, tint, exposure, clarity, contrast,
+/// highlights and shadows, tone curves, vibrance.
 public enum EditRenderer {
     /// Slider (-100...100) to colour mapping constants. Kept here so the whole app shares one mapping.
     public enum WhiteBalance {
@@ -55,6 +55,36 @@ public enum EditRenderer {
             for index in 0..<samples {
                 let y = Float32(curve(Double(index) / Double(samples - 1), contrast: contrast))
                 values += [y, y, y]
+            }
+            return values.withUnsafeBufferPointer { Data(buffer: $0) }
+        }
+    }
+
+    /// Clarity slider (-100...100): positive is an unsharp mask with a large radius on gamma-encoded values
+    /// (local contrast), negative mixes in the blurred image (softening).
+    public enum Clarity {
+        /// Blur radius as a fraction of the (cropped) image's long side, so preview and export match.
+        public static let radiusFraction = 0.012
+        /// Unsharp-mask intensity at +100.
+        public static let maxIntensity = 0.7
+        /// Share of the blurred image at -100.
+        public static let maxSoftening = 0.5
+    }
+
+    /// Tone curves sampled for `CIColorCurves` (on gamma-encoded sRGB values).
+    public enum Curves {
+        static let samples = 1024
+
+        static func curvesData(_ curves: ToneCurves) -> Data {
+            var values: [Float32] = []
+            values.reserveCapacity(samples * 3)
+            for index in 0..<samples {
+                let x = Double(index) / Double(samples - 1)
+                values += [
+                    Float32(curves.value(x, channel: .red)),
+                    Float32(curves.value(x, channel: .green)),
+                    Float32(curves.value(x, channel: .blue)),
+                ]
             }
             return values.withUnsafeBufferPointer { Data(buffer: $0) }
         }
@@ -130,6 +160,7 @@ public enum EditRenderer {
             filter.setValue(params.exposure, forKey: kCIInputEVKey)
             image = filter.outputImage ?? image
         }
+        image = adjustClarity(image, clarity: params.clarity)
         if params.contrast != 0 {
             let filter = CIFilter(name: "CIColorCurves")!
             filter.setValue(image, forKey: kCIInputImageKey)
@@ -139,6 +170,14 @@ public enum EditRenderer {
             image = filter.outputImage ?? image
         }
         image = adjustHighlightsShadows(image, highlights: params.highlights, shadows: params.shadows)
+        if !params.curves.isIdentity {
+            let filter = CIFilter(name: "CIColorCurves")!
+            filter.setValue(image, forKey: kCIInputImageKey)
+            filter.setValue(Curves.curvesData(params.curves), forKey: "inputCurvesData")
+            filter.setValue(CIVector(x: 0, y: 1), forKey: "inputCurvesDomain")
+            filter.setValue(CGColorSpace(name: CGColorSpace.sRGB)!, forKey: kCIInputColorSpaceKey)
+            image = filter.outputImage ?? image
+        }
         if params.vibrance != 0 {
             let filter = CIFilter(name: "CIVibrance")!
             filter.setValue(image, forKey: kCIInputImageKey)
@@ -146,6 +185,28 @@ public enum EditRenderer {
             image = filter.outputImage ?? image
         }
         return image
+    }
+
+    private static func adjustClarity(_ input: CIImage, clarity: Double) -> CIImage {
+        guard clarity != 0 else { return input }
+        let extent = input.extent
+        let radius = Clarity.radiusFraction * max(extent.width, extent.height)
+        let amount = min(max(clarity / 100, -1), 1)
+        let encoded = input.applyingFilter("CILinearToSRGBToneCurve").clampedToExtent()
+        let adjusted: CIImage
+        if amount > 0 {
+            adjusted = encoded.applyingFilter("CIUnsharpMask", parameters: [
+                kCIInputRadiusKey: radius,
+                kCIInputIntensityKey: amount * Clarity.maxIntensity,
+            ])
+        } else {
+            let blurred = encoded.applyingGaussianBlur(sigma: radius)
+            adjusted = encoded.applyingFilter("CIMix", parameters: [
+                kCIInputBackgroundImageKey: blurred,
+                kCIInputAmountKey: 1 + amount * Clarity.maxSoftening,
+            ])
+        }
+        return adjusted.applyingFilter("CISRGBToneCurveToLinear").cropped(to: extent)
     }
 
     private static func adjustHighlightsShadows(_ input: CIImage, highlights: Double, shadows: Double) -> CIImage {

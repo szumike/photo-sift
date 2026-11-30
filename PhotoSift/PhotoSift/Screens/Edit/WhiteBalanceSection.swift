@@ -5,13 +5,13 @@ import SwiftUI
 /// shadows sliders, "Balans bieli" (temperature and tint) and "Kolor" (vibrance).
 /// Identifiers: `edit.copy`, `edit.paste`, `edit.temperature`, `edit.temperature.value`,
 /// `edit.tint`, `edit.tint.value`, `edit.exposure`, `edit.exposure.value`, `edit.contrast`, `edit.contrast.value`,
-/// `edit.vibrance`, `edit.vibrance.value`,
+/// `edit.vibrance`, `edit.vibrance.value`, and in the hidden tools mode `edit.clarity`, `edit.clarity.value`
+/// and those of `ToneCurveEditor`,
 /// `edit.highlights`, `edit.highlights.value`, `edit.shadows`, `edit.shadows.value`.
 struct WhiteBalanceSection: View {
     let session: Session
-
-    /// Ukryte na życzenie użytkownika, kod zostaje na przyszłość.
-    static let showsHighlightsShadows = false
+    /// Highlights, shadows, clarity and the tone curve: only in the hidden tools mode (⇧⌘D).
+    let showsHiddenTools: Bool
 
     var body: some View {
         let params = session.currentEditParams
@@ -45,8 +45,8 @@ struct WhiteBalanceSection: View {
                 range: -100...100, step: 1, neutral: 0, track: .plain, format: Self.format,
                 onEditingChanged: gesture, keyStep: 5
             )
-            .padding(.bottom, Self.showsHighlightsShadows ? 0 : 8)
-            if Self.showsHighlightsShadows {
+            .padding(.bottom, showsHiddenTools ? 0 : 8)
+            if showsHiddenTools {
                 EditSlider(
                     title: "Światła", id: "edit.highlights",
                     value: binding(params?.highlights ?? 0) { $0.highlights = $1 },
@@ -56,6 +56,12 @@ struct WhiteBalanceSection: View {
                 EditSlider(
                     title: "Cienie", id: "edit.shadows",
                     value: binding(params?.shadows ?? 0) { $0.shadows = $1 },
+                    range: -100...100, step: 1, neutral: 0, track: .plain, format: Self.format,
+                    onEditingChanged: gesture, keyStep: 5
+                )
+                EditSlider(
+                    title: "Clarity", id: "edit.clarity",
+                    value: binding(params?.clarity ?? 0) { $0.clarity = $1 },
                     range: -100...100, step: 1, neutral: 0, track: .plain, format: Self.format,
                     onEditingChanged: gesture, keyStep: 5
                 )
@@ -83,6 +89,11 @@ struct WhiteBalanceSection: View {
                 range: -100...100, step: 1, neutral: 0, track: .vibrance, format: Self.format,
                 onEditingChanged: gesture, keyStep: 5
             )
+            if showsHiddenTools {
+                EditSectionLabel("Krzywa")
+                    .padding(.top, 8)
+                ToneCurveEditor(session: session, curves: params?.curves ?? .identity)
+            }
         }
         .padding(.top, 16)
     }

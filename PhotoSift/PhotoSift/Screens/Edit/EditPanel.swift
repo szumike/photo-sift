@@ -7,6 +7,7 @@ import SwiftUI
 struct EditPanel: View {
     let session: Session
     @Environment(ViewState.self) private var viewState
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         Group {
@@ -24,7 +25,7 @@ struct EditPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             tabs
             switch session.tool {
-            case .color: WhiteBalanceSection(session: session)
+            case .color: WhiteBalanceSection(session: session, showsHiddenTools: model.hiddenToolsEnabled)
             case .crop: CropSection(session: session)
             }
             Spacer(minLength: 18)

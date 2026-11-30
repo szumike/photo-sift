@@ -157,6 +157,47 @@ import Testing
         #expect(try spread(-80) < base)
     }
 
+    @Test func darkeningRGBCurveDarkensEverything() throws {
+        let change = try regionChange {
+            $0.curves.rgb = ToneCurve(points: [CGPoint(x: 0, y: 0), CGPoint(x: 0.5, y: 0.35), CGPoint(x: 1, y: 1)])
+        }
+        #expect(change.dark < -3 && change.mid < -20 && change.bright < -3)
+    }
+
+    @Test func redChannelCurveShiftsColourTowardsRed() throws {
+        var params = EditParams.identity(for: size)
+        params.curves.red = ToneCurve(points: [CGPoint(x: 0, y: 0), CGPoint(x: 0.5, y: 0.7), CGPoint(x: 1, y: 1)])
+        let before = try rgba(EditRenderer.render(EditRenderer.apply(.identity(for: size), to: tonalImage())))
+        let after = try rgba(EditRenderer.render(EditRenderer.apply(params, to: tonalImage())))
+        let pixel = (200 * 600 + 300) * 4   // mid-grey band
+        #expect(Int(after[pixel]) > Int(before[pixel]) + 20)
+        #expect(abs(Int(after[pixel + 1]) - Int(before[pixel + 1])) <= 1)
+    }
+
+    @Test func positiveClarityIncreasesContrastAtAnEdge() throws {
+        var params = EditParams.identity(for: size)
+        params.clarity = 80
+        let after = try rgba(EditRenderer.render(EditRenderer.apply(params, to: tonalImage())))
+        let before = try rgba(EditRenderer.render(EditRenderer.apply(.identity(for: size), to: tonalImage())))
+        // Just left of the dark/mid boundary at x = 240 gets darker, just right of it brighter.
+        let left = (200 * 600 + 236) * 4, right = (200 * 600 + 244) * 4
+        #expect(after[left] < before[left])
+        #expect(after[right] > before[right])
+        // Far from edges nothing changes much.
+        let flat = (200 * 600 + 60) * 4
+        #expect(abs(Int(after[flat]) - Int(before[flat])) <= 2)
+    }
+
+    @Test func negativeClaritySoftensAnEdge() throws {
+        var params = EditParams.identity(for: size)
+        params.clarity = -80
+        let after = try rgba(EditRenderer.render(EditRenderer.apply(params, to: tonalImage())))
+        let before = try rgba(EditRenderer.render(EditRenderer.apply(.identity(for: size), to: tonalImage())))
+        let left = (200 * 600 + 236) * 4, right = (200 * 600 + 244) * 4
+        #expect(after[left] > before[left])
+        #expect(after[right] < before[right])
+    }
+
     @Test func temperatureMappingWithinHundredIsUnchanged() {
         #expect(EditRenderer.WhiteBalance.targetKelvin(temperature: 0) == 6500)
         #expect(EditRenderer.WhiteBalance.targetKelvin(temperature: 50) == 5500)

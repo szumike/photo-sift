@@ -43,7 +43,14 @@ public struct SidecarStore: Sendable {
             highlights: Self.double(metadata, "highlights") ?? 0,
             shadows: Self.double(metadata, "shadows") ?? 0,
             contrast: Self.double(metadata, "contrast") ?? 0,
-            vibrance: Self.double(metadata, "vibrance") ?? 0
+            vibrance: Self.double(metadata, "vibrance") ?? 0,
+            clarity: Self.double(metadata, "clarity") ?? 0,
+            curves: ToneCurves(
+                rgb: Self.curve(metadata, "curveRGB"),
+                red: Self.curve(metadata, "curveRed"),
+                green: Self.curve(metadata, "curveGreen"),
+                blue: Self.curve(metadata, "curveBlue")
+            )
         )
         return SidecarState(edit: edit, markedForDarkroom: marked, photosAssetID: photosAssetID, markedForDeletion: deletion)
     }
@@ -75,6 +82,14 @@ public struct SidecarStore: Sendable {
             try Self.set(metadata, "shadows", Self.format(edit.shadows))
             try Self.set(metadata, "contrast", Self.format(edit.contrast))
             try Self.set(metadata, "vibrance", Self.format(edit.vibrance))
+            // Hidden tools: written only when used, so ordinary sidecars stay as they were.
+            if edit.clarity != 0 { try Self.set(metadata, "clarity", Self.format(edit.clarity)) }
+            for (key, curve) in [
+                ("curveRGB", edit.curves.rgb), ("curveRed", edit.curves.red),
+                ("curveGreen", edit.curves.green), ("curveBlue", edit.curves.blue),
+            ] where !curve.isIdentity {
+                try Self.set(metadata, key, curve.serialized)
+            }
         }
         try Self.persist(metadata, to: url)
     }
@@ -88,6 +103,11 @@ public struct SidecarStore: Sendable {
     }
 
     // MARK: - Helpers
+
+    /// A missing or unreadable curve field reads as the identity curve.
+    private static func curve(_ metadata: CGImageMetadata, _ name: String) -> ToneCurve {
+        string(metadata, name).flatMap(ToneCurve.init(serialized:)) ?? .identity
+    }
 
     private static func load(_ url: URL) throws -> CGImageMetadata {
         let data = try Data(contentsOf: url)

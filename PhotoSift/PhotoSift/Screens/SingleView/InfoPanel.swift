@@ -26,6 +26,7 @@ extension ExportStatus {
 struct InfoPanel: View {
     let session: Session
     let albumStatus: ExportStatus?
+    @Environment(AppModel.self) private var model
 
     private struct LoadedMetadata {
         let id: String
@@ -40,6 +41,9 @@ struct InfoPanel: View {
                 // The last card takes the height left over, down to the bottom of the window.
                 VStack(spacing: 8) {
                     if let item = session.currentPhoto {
+                        if model.hiddenToolsEnabled {
+                            HistogramCard(session: session)
+                        }
                         card { details(item) }
                         if session.mode == .edit {
                             EditPanel(session: session)
@@ -224,6 +228,8 @@ struct InfoPanel: View {
         if edit.exposure != 0 { parts.append("ekspozycja") }
         if edit.contrast != 0 { parts.append("kontrast") }
         if edit.vibrance != 0 { parts.append("vibrance") }
+        if edit.clarity != 0 { parts.append("clarity") }
+        if !edit.curves.isIdentity { parts.append("krzywa") }
         if edit.highlights != 0 || edit.shadows != 0 { parts.append("światła/cienie") }
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }

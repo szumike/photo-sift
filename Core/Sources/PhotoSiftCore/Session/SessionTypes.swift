@@ -22,6 +22,8 @@ public struct EditClipboard: Sendable, Equatable {
     public var highlights: Double
     public var shadows: Double
     public var vibrance: Double
+    public var clarity: Double
+    public var curves: ToneCurves
 
     public init(_ params: EditParams) {
         temperature = params.temperature
@@ -31,6 +33,8 @@ public struct EditClipboard: Sendable, Equatable {
         highlights = params.highlights
         shadows = params.shadows
         vibrance = params.vibrance
+        clarity = params.clarity
+        curves = params.curves
     }
 
     public func apply(to params: inout EditParams) {
@@ -41,5 +45,7 @@ public struct EditClipboard: Sendable, Equatable {
         params.highlights = highlights
         params.shadows = shadows
         params.vibrance = vibrance
+        params.clarity = clarity
+        params.curves = curves
     }
 }
