@@ -44,13 +44,21 @@ public struct SidecarStore: Sendable {
             shadows: Self.double(metadata, "shadows") ?? 0,
             contrast: Self.double(metadata, "contrast") ?? 0,
             vibrance: Self.double(metadata, "vibrance") ?? 0,
+            saturation: Self.double(metadata, "saturation") ?? 0,
             clarity: Self.double(metadata, "clarity") ?? 0,
             curves: ToneCurves(
                 rgb: Self.curve(metadata, "curveRGB"),
                 red: Self.curve(metadata, "curveRed"),
                 green: Self.curve(metadata, "curveGreen"),
                 blue: Self.curve(metadata, "curveBlue")
-            )
+            ),
+            vignette: Self.string(metadata, "vignette").flatMap(Vignette.init(serialized:)) ?? .none,
+            hsl: HSLAdjustments(
+                hue: Self.string(metadata, "hslHue").flatMap(HSLAdjustments.parse) ?? [],
+                saturation: Self.string(metadata, "hslSaturation").flatMap(HSLAdjustments.parse) ?? [],
+                luminance: Self.string(metadata, "hslLuminance").flatMap(HSLAdjustments.parse) ?? []
+            ),
+            masks: Self.string(metadata, "masks").flatMap { [EditMask].parse($0) } ?? []
         )
         return SidecarState(edit: edit, markedForDarkroom: marked, photosAssetID: photosAssetID, markedForDeletion: deletion)
     }
@@ -84,12 +92,20 @@ public struct SidecarStore: Sendable {
             try Self.set(metadata, "vibrance", Self.format(edit.vibrance))
             // Hidden tools: written only when used, so ordinary sidecars stay as they were.
             if edit.clarity != 0 { try Self.set(metadata, "clarity", Self.format(edit.clarity)) }
+            if edit.saturation != 0 { try Self.set(metadata, "saturation", Self.format(edit.saturation)) }
             for (key, curve) in [
                 ("curveRGB", edit.curves.rgb), ("curveRed", edit.curves.red),
                 ("curveGreen", edit.curves.green), ("curveBlue", edit.curves.blue),
             ] where !curve.isIdentity {
                 try Self.set(metadata, key, curve.serialized)
             }
+            if !edit.vignette.isIdentity { try Self.set(metadata, "vignette", edit.vignette.serialized) }
+            for (key, component) in [
+                ("hslHue", HSLAdjustments.Component.hue), ("hslSaturation", .saturation), ("hslLuminance", .luminance),
+            ] where !edit.hsl.isIdentity(component) {
+                try Self.set(metadata, key, edit.hsl.serialized(component))
+            }
+            if !edit.masks.isEmpty { try Self.set(metadata, "masks", edit.masks.serialized) }
         }
         try Self.persist(metadata, to: url)
     }

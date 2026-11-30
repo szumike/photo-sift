@@ -23,10 +23,18 @@ public struct EditParams: Codable, Equatable, Sendable {
     public var contrast: Double
     /// Vibrance, -100...100; 0 = no change. Saturates muted colours more than saturated ones.
     public var vibrance: Double
+    /// Saturation, -100...100; 0 = no change, -100 = black and white. Hidden tool.
+    public var saturation: Double
     /// Clarity (local midtone contrast), -100...100; 0 = no change. Hidden tool.
     public var clarity: Double
     /// RGB and per-channel tone curves. Hidden tool.
     public var curves: ToneCurves
+    /// Post-crop vignette. Hidden tool.
+    public var vignette: Vignette
+    /// Hue, saturation and luminance of eight colour bands. Hidden tool.
+    public var hsl: HSLAdjustments
+    /// Linear and radial local adjustments, applied in order. Hidden tool.
+    public var masks: [EditMask]
 
     public init(
         crop: CGRect,
@@ -39,8 +47,12 @@ public struct EditParams: Codable, Equatable, Sendable {
         shadows: Double = 0,
         contrast: Double = 0,
         vibrance: Double = 0,
+        saturation: Double = 0,
         clarity: Double = 0,
-        curves: ToneCurves = .identity
+        curves: ToneCurves = .identity,
+        vignette: Vignette = .none,
+        hsl: HSLAdjustments = .identity,
+        masks: [EditMask] = []
     ) {
         self.crop = crop
         self.orientation = orientation
@@ -52,8 +64,12 @@ public struct EditParams: Codable, Equatable, Sendable {
         self.shadows = shadows
         self.contrast = contrast
         self.vibrance = vibrance
+        self.saturation = saturation
         self.clarity = clarity
         self.curves = curves
+        self.vignette = vignette
+        self.hsl = hsl
+        self.masks = masks
     }
 
     private static let fullCrop = CGRect(x: 0, y: 0, width: 1, height: 1)
@@ -68,8 +84,9 @@ public struct EditParams: Codable, Equatable, Sendable {
 
     public var isIdentity: Bool {
         crop == Self.fullCrop && angle == 0 && temperature == 0 && tint == 0 && exposure == 0
-            && highlights == 0 && shadows == 0 && contrast == 0 && vibrance == 0
+            && highlights == 0 && shadows == 0 && contrast == 0 && vibrance == 0 && saturation == 0
             && clarity == 0 && curves.isIdentity
+            && vignette.isIdentity && hsl.isIdentity && masks.isEmpty
     }
 
     /// SHA-256 (first 16 bytes, hex) of a canonical fixed-precision representation.
@@ -88,11 +105,23 @@ public struct EditParams: Codable, Equatable, Sendable {
         if contrast != 0 || vibrance != 0 {
             fields += ["cv", Self.canonical(contrast), Self.canonical(vibrance)]
         }
+        if saturation != 0 {
+            fields += ["saturation", Self.canonical(saturation)]
+        }
         if clarity != 0 {
             fields += ["clarity", Self.canonical(clarity)]
         }
         if !curves.isIdentity {
             fields += ["curves"] + ToneCurves.Channel.allCases.map { curves[$0].serialized }
+        }
+        if !vignette.isIdentity {
+            fields += ["vignette", vignette.serialized]
+        }
+        if !hsl.isIdentity {
+            fields += ["hsl"] + HSLAdjustments.Component.allCases.map { hsl.serialized($0) }
+        }
+        if !masks.isEmpty {
+            fields += ["masks", masks.serialized]
         }
         let canonical = fields.joined(separator: "|")
         return SHA256.hash(data: Data(canonical.utf8))

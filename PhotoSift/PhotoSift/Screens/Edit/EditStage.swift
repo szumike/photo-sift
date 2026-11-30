@@ -1,11 +1,12 @@
 import PhotoSiftCore
 import SwiftUI
 
-/// The stage in edit mode. "Światło i kolor": the cropped result, with 100% zoom. "Kadr": the whole rotated
+/// The stage in edit mode. "Światło" and "Maski": the cropped result, with 100% zoom. "Kadr": the whole rotated
 /// image with `CropOverlay` (no zoom). Holding M (or the "Przed / po" button) shows the photo without its light and colour changes (crop and straightening stay);
 /// the "Przed" label is drawn by `PhotoStage`. Previews are rendered by `LivePreviewRenderer` from the
 /// screen-sized preview, never from full resolution.
-/// Identifiers: `edit.stage`, `edit.image` (the shown photo), plus those of `CropOverlay`.
+/// With a mask open (hidden tools) its `MaskHandles` are drawn over the result, and "Pokaż maskę" tints it red.
+/// Identifiers: `edit.stage`, `edit.image` (the shown photo), plus those of `CropOverlay` and `MaskHandles`.
 struct EditStage: View {
     let session: Session
     @Environment(AppModel.self) private var model
@@ -24,6 +25,8 @@ struct EditStage: View {
         let edit: EditParams?
         /// Crop and colour mode show different geometry, so a switch must re-render even when `edit` is equal.
         let canvas: Bool
+        /// The mask tinted red ("Pokaż maskę").
+        let overlay: UUID?
     }
 
     private static let inset: CGFloat = 8
@@ -52,6 +55,8 @@ struct EditStage: View {
         let renderEdit: EditParams? = isCrop ? Self.wholeImage(edit) : edit
         let zoomsIn = viewState.isZoomHeld && !canvas
         let imageSize = session.orientedSize(of: item)
+        let mask = isCrop || isBefore ? nil : selectedMask(in: params)
+        let overlay = viewState.showsMaskOverlay ? mask?.id : nil
         return GeometryReader { geometry in
             let rect = Self.fitted(imageSize, in: geometry.size)
             ZStack {
@@ -76,6 +81,13 @@ struct EditStage: View {
                 if isCrop && !isBefore {
                     CropOverlay(session: session, params: params, imageRect: rect, imageSize: imageSize)
                 }
+                if let mask, !zoomsIn, shown?.id == item.id {
+                    MaskHandles(
+                        session: session, mask: mask, crop: params.crop,
+                        imageRect: Self.fitted(Self.croppedSize(params.crop, of: imageSize), in: geometry.size),
+                        canvasSize: imageSize
+                    )
+                }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
             .clipped()
@@ -85,22 +97,33 @@ struct EditStage: View {
             }
             .gesture(zoomGesture(enabled: !canvas, size: geometry.size, imageSize: imageSize))
         }
-        .task(id: RenderKey(id: item.id, edit: renderEdit, canvas: canvas)) {
+        .task(id: RenderKey(id: item.id, edit: renderEdit, canvas: canvas, overlay: overlay)) {
             guard let base = try? await model.loader.preview(for: item) else { return }
-            guard let image = await renderer.render(renderEdit, of: base, key: "preview.\(item.id)"),
+            guard let image = await renderer.render(renderEdit, of: base, key: "preview.\(item.id)", maskOverlay: overlay),
                   !Task.isCancelled else { return }
             shown = Loaded(id: item.id, canvas: canvas, image: image)
         }
-        .task(id: RenderKey(id: zoomsIn ? item.id : "", edit: renderEdit, canvas: canvas)) {
+        .task(id: RenderKey(id: zoomsIn ? item.id : "", edit: renderEdit, canvas: canvas, overlay: overlay)) {
             guard zoomsIn else {
                 zoomed = nil
                 return
             }
             guard let base = try? await model.loader.fullResolution(for: item) else { return }
-            guard let image = await renderer.render(renderEdit, of: base, key: "full.\(item.id)"),
+            guard let image = await renderer.render(renderEdit, of: base, key: "full.\(item.id)", maskOverlay: overlay),
                   !Task.isCancelled else { return }
             zoomed = Loaded(id: item.id, canvas: false, image: image)
         }
+    }
+
+    /// The mask open for editing (hidden tools mode only), when the photo has it.
+    private func selectedMask(in params: EditParams) -> EditMask? {
+        guard model.hiddenToolsEnabled, session.tool == .masks, let id = viewState.selectedMaskID else { return nil }
+        return params.masks.first { $0.id == id }
+    }
+
+    /// Pixel size of the cropped result.
+    private static func croppedSize(_ crop: CGRect, of imageSize: CGSize) -> CGSize {
+        CGSize(width: crop.width * imageSize.width, height: crop.height * imageSize.height)
     }
 
     /// The edit with the crop replaced by the whole canvas: straightening, light and colour only.

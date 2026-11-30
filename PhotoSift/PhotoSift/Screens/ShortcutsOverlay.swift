@@ -41,7 +41,7 @@ struct ShortcutsOverlay: View {
             Shortcut(label: "Podgląd RAW", keys: ["B"]),
         ]),
         Group(title: "Edycja", items: [
-            Shortcut(label: "Światło i kolor", keys: ["E"]),
+            Shortcut(label: "Światło", keys: ["E"]),
             Shortcut(label: "Kadr i prostowanie", keys: ["R"]),
             Shortcut(label: "Powrót z edycji do przeglądania (w narzędziu Kadr także Enter)", keys: ["D"]),
             Shortcut(label: "Resetuj edycję", keys: ["⇧⌘R"]),

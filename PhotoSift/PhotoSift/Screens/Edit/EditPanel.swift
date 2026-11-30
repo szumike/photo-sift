@@ -2,7 +2,7 @@ import PhotoSiftCore
 import SwiftUI
 
 /// The edit inspector shown instead of the "Stan" card in edit mode.
-/// Identifiers: `edit.panel`, `edit.tab.color|crop`, `edit.before`, `edit.reset`,
+/// Identifiers: `edit.panel`, `edit.tab.color|crop|masks` (masks only in the hidden tools mode), `edit.before`, `edit.reset`,
 /// plus those of `WhiteBalanceSection`, `CropSection` and `LockedEditPanel`.
 struct EditPanel: View {
     let session: Session
@@ -17,6 +17,9 @@ struct EditPanel: View {
                 editor
             }
         }
+        // An open mask belongs to one photo and one edit session.
+        .onChange(of: session.currentID) { viewState.selectedMaskID = nil }
+        .onDisappear { viewState.selectedMaskID = nil }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("edit.panel")
     }
@@ -27,6 +30,15 @@ struct EditPanel: View {
             switch session.tool {
             case .color: WhiteBalanceSection(session: session, showsHiddenTools: model.hiddenToolsEnabled)
             case .crop: CropSection(session: session)
+            case .masks:
+                if !model.hiddenToolsEnabled {
+                    WhiteBalanceSection(session: session, showsHiddenTools: false)
+                } else if let (mask, index) = selectedMask {
+                    MaskPanel(session: session, mask: mask, index: index)
+                } else {
+                    MaskListSection(session: session, params: session.currentEditParams)
+                        .padding(.top, 16)
+                }
             }
             Spacer(minLength: 18)
             HStack(spacing: 6) {
@@ -41,25 +53,36 @@ struct EditPanel: View {
         .background(Color.panelSurface, in: RoundedRectangle(cornerRadius: 14))
     }
 
+    /// The mask open for editing: only in the hidden tools mode and only when the current photo has it.
+    private var selectedMask: (EditMask, Int)? {
+        guard model.hiddenToolsEnabled, let id = viewState.selectedMaskID,
+              let masks = session.currentEditParams?.masks,
+              let index = masks.firstIndex(where: { $0.id == id }) else { return nil }
+        return (masks[index], index)
+    }
+
     // MARK: Pieces
 
     private var tabs: some View {
         HStack(spacing: 2) {
-            tab("Światło i kolor", key: "E", tool: .color, id: "edit.tab.color")
+            tab("Światło", key: "E", tool: .color, id: "edit.tab.color")
             tab("Kadr", key: "R", tool: .crop, id: "edit.tab.crop")
+            if model.hiddenToolsEnabled {
+                tab("Maski", key: nil, tool: .masks, id: "edit.tab.masks")
+            }
         }
         .padding(2)
         .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
     }
 
-    private func tab(_ title: String, key: String, tool: EditTool, id: String) -> some View {
+    private func tab(_ title: String, key: String?, tool: EditTool, id: String) -> some View {
         let isSelected = session.tool == tool
         return Button {
             session.enterEdit(tool: tool)
         } label: {
             HStack(spacing: 5) {
                 Text(title)
-                Text(key).foregroundStyle(Palette.secondaryText)
+                if let key { Text(key).foregroundStyle(Palette.secondaryText) }
             }
             .font(.system(size: 12, weight: .medium))
             .lineLimit(1)

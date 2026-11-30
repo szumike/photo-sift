@@ -9,6 +9,20 @@ All notable changes to Photo Sift. The format follows [Keep a Changelog](https:/
 
 The version lives in `MARKETING_VERSION` in `PhotoSift/PhotoSift.xcodeproj/project.xcproj`. The build number (`CURRENT_PROJECT_VERSION`) goes up by 1 with every release. Every release has a `vX.Y.Z` tag.
 
+## 0.9.0 - 2026-11-30
+
+### Changed
+
+- The „Światło i kolor” edit tab is now called „Światło”.
+
+### Added
+
+- Hidden tools mode (⇧⌘D): Saturation slider next to Vibrance (-100 = black and white).
+- Hidden tools mode: HSL with a tab per colour band (eight) and Hue / Saturation / Luminance sliders.
+- Hidden tools mode: post-crop vignette with amount, midpoint, feather and roundness.
+- Hidden tools mode: linear and radial masks in a third edit tab, „Maski”, any number per photo. Each mask has its own exposure, contrast, highlights, shadows, clarity, temperature, tint, vibrance and saturation, can be inverted or switched off, and is shaped with handles on the photo. O tints the open mask red, ⌫ removes it, Esc closes it.
+- New XMP fields `saturation`, `vignette`, `hslHue` / `hslSaturation` / `hslLuminance` and `masks`, written only when used.
+
 ## 0.8.2 - 2026-11-30
 
 ### Added

@@ -74,6 +74,10 @@ final class KeyboardRouter {
         // ⇧⌘D (keyCode 2): the hidden tools mode.
         if modifiers == [.command, .shift] && event.keyCode == 2 {
             model.hiddenToolsEnabled.toggle()
+            // The "Maski" tab disappears with the mode.
+            if !model.hiddenToolsEnabled, let session = model.session, session.tool == .masks {
+                session.enterEdit(tool: .color)
+            }
             return true
         }
         if modifiers == .command && key == .character("o") {
@@ -97,6 +101,14 @@ final class KeyboardRouter {
             : handleSingle(key, modifiers, session, model)
     }
 
+    /// The mask open in the "Maski" tab (hidden tools), when the current photo has it.
+    private func openMaskID(_ session: Session, _ model: AppModel) -> UUID? {
+        guard model.hiddenToolsEnabled, session.mode == .edit, session.tool == .masks,
+              let id = model.viewState.selectedMaskID,
+              session.currentEditParams?.masks.contains(where: { $0.id == id }) == true else { return nil }
+        return id
+    }
+
     private func releaseHold(_ key: Key, _ viewState: ViewState) {
         if key == .character("z") { viewState.isZoomHeld = false }
         if key == .character("m") { viewState.isBeforeHeld = false }
@@ -108,7 +120,17 @@ final class KeyboardRouter {
         switch (modifiers, key) {
         case ([], .right): session.next()
         case ([], .left): session.previous()
-        case ([], .delete): session.delete()
+        case ([], .delete):
+            // With a mask open, ⌫ removes the mask, never the photo.
+            if let maskID = openMaskID(session, model) {
+                viewState.selectedMaskID = nil
+                session.updateEdit { $0.masks.removeAll { $0.id == maskID } }
+            } else {
+                session.delete()
+            }
+        case ([], .character("o")):
+            guard openMaskID(session, model) != nil else { return false }
+            viewState.showsMaskOverlay.toggle()
         case ([.command, .shift], .character("r")): session.resetEdit()
         case ([], .character("c")): session.toggleDarkroom()
         case ([], .character("x")): session.toggleDeletion()
@@ -127,7 +149,11 @@ final class KeyboardRouter {
         case ([], .character("b")):
             if session.currentID != nil { viewState.isRawHeld = true }
         case ([], .escape):
-            if session.mode == .edit { session.exitEdit() }
+            if openMaskID(session, model) != nil {
+                viewState.selectedMaskID = nil
+            } else if session.mode == .edit {
+                session.exitEdit()
+            }
         case ([], .enter):
             guard session.mode == .edit, session.tool == .crop else { return false }
             session.exitEdit()

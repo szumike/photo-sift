@@ -54,7 +54,7 @@ Pliki o tej samej nazwie bazowej (`DSC01234.JPG` i `DSC01234.ARW`) aplikacja pok
 | Przy zoomie: przybliż / oddal o stopień | = / - |
 | Przed/po | przytrzymaj M |
 | Podgląd RAW | przytrzymaj B |
-| Edycja: światło i kolor | E |
+| Edycja: światło | E |
 | Edycja: kadr i prostowanie | R |
 | Powrót z edycji do przeglądania | D (w narzędziu Kadr także Enter) |
 | Kopiuj / wklej ustawienia światła i koloru | ⇧⌘C / ⇧⌘V |
@@ -99,6 +99,7 @@ Usunięcie natychmiast przenosi do Kosza cały komplet: JPEG, ARW i XMP. Nie dot
 | Vibrance (podbija mało nasycone kolory bardziej niż nasycone, filtr macOS) | 0.8 |
 | Światła i Cienie (highlights / shadows) | zaimplementowane prostym filtrem macOS, tylko w trybie ukrytym |
 | Clarity, krzywe tonalne RGB / R / G / B | 0.8.1, tylko w trybie ukrytym |
+| HSL, winieta, maski liniowe i radialne | 0.9.0, tylko w trybie ukrytym |
 
 - Edycje to parametry zapisane w pliku XMP. Oryginalny JPEG nigdy nie jest zmieniany.
 - Edycje zostają po eksporcie, więc każdą można później zmienić i wyeksportować ponownie.
@@ -110,13 +111,26 @@ Usunięcie natychmiast przenosi do Kosza cały komplet: JPEG, ARW i XMP. Nie dot
 
 - ⇧⌘D włącza i wyłącza tryb ukryty. Przełącznik jest globalny, nie dla jednego zdjęcia, i aplikacja pamięta go między uruchomieniami.
 - Interfejs nigdzie o nim nie informuje: brak komunikatu, wskaźnika i wpisu w ściądze skrótów.
-- W trybie ukrytym panel „Światło i kolor” pokazuje dodatkowo:
+- W trybie ukrytym zakładka „Światło” pokazuje dodatkowo:
   - suwaki Światła, Cienie i Clarity (w sekcji Światło),
   - sekcję Krzywa: krzywa tonalna z przełącznikiem RGB / R / G / B. Najpierw działa krzywa kanału, potem krzywa RGB. Kliknięcie dodaje punkt na krzywej, przeciągnięcie przesuwa punkt (skrajne tylko w pionie), wyciągnięcie punktu poza wykres usuwa go. Przycisk ↺ resetuje krzywą bieżącego kanału.
+  - suwak Nasycenie pod Vibrance (w sekcji Kolor): −100 daje czarno-białe zdjęcie, +100 podwaja nasycenie wszystkich kolorów jednakowo,
+  - sekcję HSL: zakładka dla każdego z 8 kolorów (czerwony, pomarańczowy, żółty, zielony, akwamaryna, niebieski, fioletowy, magenta; zmieniony kolor ma obwódkę), a pod nią suwaki Barwa, Nasycenie i Luminancja wybranego koloru. Pasma zachodzą na siebie: Zielony łapie też żółto-zielone liście, a Żółty część z nich. Szarości się nie zmieniają. Luminancja działa wyraźnie także na ciemnych kolorach i nie przepala jasnych, a Nasycenie −100 daje szarość. Przycisk ↺ resetuje wybrany kolor,
+  - sekcję Winieta: Ilość (− przyciemnia, + rozjaśnia brzegi), Środek, Wtapianie, Okrągłość (− bliżej prostokąta, + bliżej koła, 0 według proporcji kadru). Winieta jest liczona względem kadru. Środek, wtapianie i okrągłość działają dopiero przy ilości różnej od zera,
+- W trybie ukrytym obok „Światło” i „Kadr” jest trzecia zakładka „Maski” (bez skrótu): przyciski + Liniowa i + Radialna oraz lista masek zdjęcia. Masek może być dowolnie wiele. Wyłączenie trybu przy otwartej zakładce „Maski” przełącza na „Światło”.
+- Kliknięcie maski na liście (albo dodanie nowej) otwiera ją: zakładka pokazuje ustawienia maski zamiast listy, a na zdjęciu są jej uchwyty. Uchwyty są widoczne tylko w zakładce „Maski”.
+  - Ustawienia maski: Ekspozycja (±4 EV), Kontrast, Światła, Cienie, Clarity, Temperatura, Tint, Vibrance, Nasycenie. Działają tylko w obszarze maski, po globalnych ustawieniach zdjęcia, a przed winietą.
+  - Liniowa: pełny efekt po stronie pierwszej linii, brak za ostatnią, płynne przejście pomiędzy. Uchwyty: na pierwszej i ostatniej linii oraz środkowy, który przesuwa całą maskę.
+  - Radialna: pełny efekt w przerywanej elipsie wewnętrznej, brak poza zewnętrzną. Uchwyty: środek (przesuwanie), szerokość, wysokość i obrót. Suwak Wtapianie ustala szerokość przejścia.
+  - Przycisk z okiem obok nazwy włącza i wyłącza maskę: wyłączona zostaje z ustawieniami, ale nie działa. Na liście ma przekreślone oko.
+  - Odwróć zamienia obszar maski na resztę zdjęcia. Pokaż maskę (O) zaznacza obszar maski na czerwono.
+  - ⌫ przy otwartej masce usuwa maskę, nie zdjęcie. Esc lub przycisk z nazwą maski wraca do listy masek. Zmiana zdjęcia i wyjście z edycji zamykają maskę.
+  - Maski są zapisane we współrzędnych całego (wyprostowanego) zdjęcia, więc zmiana kadru ich nie przesuwa względem treści.
 - Na górze prawego panelu, nad danymi zdjęcia, jest histogram bieżącego zdjęcia z edycjami (z kadrem): jasność na szaro, a na niej kanały R, G, B. Działa w widoku pojedynczym, w siatce i w edycji. Przy przytrzymaniu M pokazuje zdjęcie bez zmian światła i koloru.
 - Clarity to lokalny kontrast: na plusie maska wyostrzająca o dużym promieniu (ok. 1,2% dłuższego boku), na minusie zmiękczenie.
-- Wyłączenie trybu tylko chowa narzędzia. Ustawione wartości zostają w XMP i działają w podglądzie i eksporcie, są kopiowane przez ⇧⌘C / ⇧⌘V i znikają przy przytrzymaniu M.
-- Pola XMP `clarity` i `curveRGB` / `curveRed` / `curveGreen` / `curveBlue` są zapisywane tylko wtedy, gdy są użyte.
+- Wyłączenie trybu tylko chowa narzędzia. Ustawione wartości zostają w XMP i działają w podglądzie i eksporcie oraz znikają przy przytrzymaniu M.
+- ⇧⌘C / ⇧⌘V kopiują także nasycenie, clarity, krzywe, HSL i winietę. Maski nie są kopiowane: jak kadr, zostają przy swoim zdjęciu.
+- Pola XMP `saturation`, `clarity`, `curveRGB` / `curveRed` / `curveGreen` / `curveBlue`, `vignette`, `hslHue` / `hslSaturation` / `hslLuminance` i `masks` są zapisywane tylko wtedy, gdy są użyte.
 
 ## Ciemnia: do Lightrooma idzie tylko RAW
 

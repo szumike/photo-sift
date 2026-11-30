@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Observation
 import PhotoSiftCore
 
@@ -18,6 +19,11 @@ final class ViewState {
     var isPresenting = false
     /// Column count of the grid; written by `GridView`, read by `KeyboardRouter` for ↑ and ↓.
     var gridColumns = 6
+    /// The mask being edited (hidden tools): its settings replace the list in "Maski" and its handles are on the photo.
+    /// Ignored when the current photo has no mask with this id.
+    var selectedMaskID: UUID?
+    /// O: tint the selected mask's area red.
+    var showsMaskOverlay = false
     /// The message currently shown (from `Session.toast` or the app itself).
     private(set) var toast: Toast?
 

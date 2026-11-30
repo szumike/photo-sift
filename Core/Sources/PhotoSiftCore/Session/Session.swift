@@ -449,8 +449,11 @@ public final class Session {
         if params.temperature != 0 { parts.append("Temp. \(slider(params.temperature))") }
         if params.tint != 0 { parts.append("Tint \(slider(params.tint))") }
         if params.vibrance != 0 { parts.append("Vibrance \(slider(params.vibrance))") }
+        if params.saturation != 0 { parts.append("Nasycenie \(slider(params.saturation))") }
         if params.clarity != 0 { parts.append("Clarity \(slider(params.clarity))") }
         if !params.curves.isIdentity { parts.append("Krzywa") }
+        if !params.hsl.isIdentity { parts.append("HSL") }
+        if params.vignette.amount != 0 { parts.append("Winieta \(slider(params.vignette.amount))") }
         return parts.isEmpty ? "Bez zmian światła i koloru" : parts.joined(separator: " · ")
     }
 

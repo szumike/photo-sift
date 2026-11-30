@@ -1,8 +1,11 @@
+import PhotoSiftCore
 import SwiftUI
 
 /// The look of a slider track, as in the prototype (`.rng`, `.r-temp`, `.r-tint`, `.r-exp`).
 enum SliderTrack {
     case plain, temperature, tint, exposure, vibrance
+    /// HSL band slider: neighbouring hues, grey to colour, or dark to light colour.
+    case hsl(HSLAdjustments.Component, HSLAdjustments.Band)
 
     fileprivate var fill: AnyShapeStyle {
         switch self {
@@ -11,7 +14,22 @@ enum SliderTrack {
         case .tint: Self.gradient(0x2fcf68, 0xe046c8)
         case .exposure: Self.gradient(0x111111, 0xffffff)
         case .vibrance: Self.gradient(0x8a8a8a, 0xff4f7b)
+        case .hsl(let component, let band): Self.hslGradient(component, band)
         }
+    }
+
+    private static func hslGradient(_ component: HSLAdjustments.Component, _ band: HSLAdjustments.Band) -> AnyShapeStyle {
+        let hue = band.hue / 360
+        let colors: [Color] = switch component {
+        case .hue: [
+            Color(hue: (band.hue - 30 + 360).truncatingRemainder(dividingBy: 360) / 360, saturation: 0.8, brightness: 0.9),
+            Color(hue: hue, saturation: 0.8, brightness: 0.9),
+            Color(hue: (band.hue + 30).truncatingRemainder(dividingBy: 360) / 360, saturation: 0.8, brightness: 0.9),
+        ]
+        case .saturation: [Color(white: 0.55), Color(hue: hue, saturation: 0.9, brightness: 0.95)]
+        case .luminance: [Color(hue: hue, saturation: 0.8, brightness: 0.25), Color(hue: hue, saturation: 0.35, brightness: 1)]
+        }
+        return AnyShapeStyle(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing))
     }
 
     private static func gradient(_ low: UInt32, _ high: UInt32) -> AnyShapeStyle {

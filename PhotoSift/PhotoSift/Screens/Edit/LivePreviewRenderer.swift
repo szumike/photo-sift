@@ -1,4 +1,5 @@
 import CoreImage
+import Foundation
 import PhotoSiftCore
 
 /// Renders the live edit preview through `EditRenderer` (the export pipeline, shared CIContext) off the main actor.
@@ -9,11 +10,12 @@ actor LivePreviewRenderer {
 
     /// Renders `edit` onto `base`; `nil` returns the unedited image. `key` identifies `base` so its
     /// `CIImage` is built once. Returns nil when cancelled or when rendering fails.
-    func render(_ edit: EditParams?, of base: CGImage, key: String) -> CGImage? {
+    /// `maskOverlay` tints that mask's area red.
+    func render(_ edit: EditParams?, of base: CGImage, key: String, maskOverlay: UUID? = nil) -> CGImage? {
         guard !Task.isCancelled else { return nil }
         guard let edit else { return base }
         if source?.key != key { source = (key, CIImage(cgImage: base)) }
-        guard let source, let rendered = try? EditRenderer.render(EditRenderer.apply(edit, to: source.image)) else {
+        guard let source, let rendered = try? EditRenderer.render(EditRenderer.apply(edit, to: source.image, maskOverlay: maskOverlay)) else {
             return nil
         }
         return Task.isCancelled ? nil : rendered

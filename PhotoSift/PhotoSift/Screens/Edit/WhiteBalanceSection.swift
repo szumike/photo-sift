@@ -1,12 +1,12 @@
 import PhotoSiftCore
 import SwiftUI
 
-/// "Światło i kolor": copy and paste buttons for all of its settings, the exposure, contrast, highlights and
+/// "Światło": copy and paste buttons for all of its settings, the exposure, contrast, highlights and
 /// shadows sliders, "Balans bieli" (temperature and tint) and "Kolor" (vibrance).
 /// Identifiers: `edit.copy`, `edit.paste`, `edit.temperature`, `edit.temperature.value`,
 /// `edit.tint`, `edit.tint.value`, `edit.exposure`, `edit.exposure.value`, `edit.contrast`, `edit.contrast.value`,
 /// `edit.vibrance`, `edit.vibrance.value`, and in the hidden tools mode `edit.clarity`, `edit.clarity.value`
-/// and those of `ToneCurveEditor`,
+/// and those of `ToneCurveEditor`, `HSLSection` and `VignetteSection`,
 /// `edit.highlights`, `edit.highlights.value`, `edit.shadows`, `edit.shadows.value`.
 struct WhiteBalanceSection: View {
     let session: Session
@@ -45,7 +45,7 @@ struct WhiteBalanceSection: View {
                 range: -100...100, step: 1, neutral: 0, track: .plain, format: Self.format,
                 onEditingChanged: gesture, keyStep: 5
             )
-            .padding(.bottom, showsHiddenTools ? 0 : 8)
+            .padding(.bottom, showsHiddenTools ? 0 : 14)
             if showsHiddenTools {
                 EditSlider(
                     title: "Światła", id: "edit.highlights",
@@ -65,7 +65,7 @@ struct WhiteBalanceSection: View {
                     range: -100...100, step: 1, neutral: 0, track: .plain, format: Self.format,
                     onEditingChanged: gesture, keyStep: 5
                 )
-                .padding(.bottom, 8)
+                .padding(.bottom, 14)
             }
             EditSectionLabel("Balans bieli")
             EditSlider(
@@ -81,7 +81,7 @@ struct WhiteBalanceSection: View {
                 range: -100...100, step: 1, neutral: 0, track: .tint, format: Self.format,
                 onEditingChanged: gesture, keyStep: 5
             )
-            .padding(.bottom, 8)
+            .padding(.bottom, 14)
             EditSectionLabel("Kolor")
             EditSlider(
                 title: "Vibrance", id: "edit.vibrance",
@@ -90,9 +90,21 @@ struct WhiteBalanceSection: View {
                 onEditingChanged: gesture, keyStep: 5
             )
             if showsHiddenTools {
+                EditSlider(
+                    title: "Nasycenie", id: "edit.saturation",
+                    value: binding(params?.saturation ?? 0) { $0.saturation = $1 },
+                    range: -100...100, step: 1, neutral: 0, track: .vibrance, format: Self.format,
+                    onEditingChanged: gesture, keyStep: 5
+                )
                 EditSectionLabel("Krzywa")
-                    .padding(.top, 8)
+                    .padding(.top, 14)
                 ToneCurveEditor(session: session, curves: params?.curves ?? .identity)
+                EditSectionLabel("HSL")
+                    .padding(.top, 14)
+                HSLSection(session: session, hsl: params?.hsl ?? .identity)
+                EditSectionLabel("Winieta")
+                    .padding(.top, 14)
+                VignetteSection(session: session, vignette: params?.vignette ?? .none)
             }
         }
         .padding(.top, 16)

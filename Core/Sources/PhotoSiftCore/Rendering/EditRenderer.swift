@@ -4,7 +4,7 @@ import Foundation
 
 /// Core Image edit pipeline shared by preview and export:
 /// EXIF orientation, rotation by `angle` about the centre, crop, temperature, tint, exposure, clarity, contrast,
-/// highlights and shadows, tone curves, vibrance.
+/// highlights and shadows, tone curves, vibrance, saturation, HSL, masks (each with its own settings), vignette.
 public enum EditRenderer {
     /// Slider (-100...100) to colour mapping constants. Kept here so the whole app shares one mapping.
     public enum WhiteBalance {
@@ -126,7 +126,8 @@ public enum EditRenderer {
     }
 
     /// Applies `params` to an already oriented image. The result's extent starts at the origin.
-    public static func apply(_ params: EditParams, to oriented: CIImage) -> CIImage {
+    /// `maskOverlay` tints the area of that mask red (the "show mask" preview); never used for export.
+    public static func apply(_ params: EditParams, to oriented: CIImage, maskOverlay: UUID? = nil) -> CIImage {
         let size = oriented.extent.size
         var image = oriented.transformed(by: CGAffineTransform(
             translationX: -oriented.extent.origin.x, y: -oriented.extent.origin.y
@@ -143,32 +144,16 @@ public enum EditRenderer {
         let crop = pixelCrop(params.crop, in: size)
         image = image.cropped(to: crop)
             .transformed(by: CGAffineTransform(translationX: -crop.minX, y: -crop.minY))
+        let frame = MaskRaster.Frame(
+            canvasSize: size,
+            cropOrigin: CGPoint(x: crop.minX, y: size.height - crop.maxY),
+            cropSize: crop.size
+        )
 
-        if params.temperature != 0 || params.tint != 0 {
-            let filter = CIFilter(name: "CITemperatureAndTint")!
-            filter.setValue(image, forKey: kCIInputImageKey)
-            filter.setValue(CIVector(x: WhiteBalance.neutralKelvin, y: 0), forKey: "inputNeutral")
-            filter.setValue(
-                WhiteBalance.targetNeutral(temperature: params.temperature, tint: params.tint),
-                forKey: "inputTargetNeutral"
-            )
-            image = filter.outputImage ?? image
-        }
-        if params.exposure != 0 {
-            let filter = CIFilter(name: "CIExposureAdjust")!
-            filter.setValue(image, forKey: kCIInputImageKey)
-            filter.setValue(params.exposure, forKey: kCIInputEVKey)
-            image = filter.outputImage ?? image
-        }
+        image = adjustWhiteBalance(image, temperature: params.temperature, tint: params.tint)
+        image = adjustExposure(image, ev: params.exposure)
         image = adjustClarity(image, clarity: params.clarity)
-        if params.contrast != 0 {
-            let filter = CIFilter(name: "CIColorCurves")!
-            filter.setValue(image, forKey: kCIInputImageKey)
-            filter.setValue(Contrast.curvesData(contrast: params.contrast), forKey: "inputCurvesData")
-            filter.setValue(CIVector(x: 0, y: 1), forKey: "inputCurvesDomain")
-            filter.setValue(CGColorSpace(name: CGColorSpace.sRGB)!, forKey: kCIInputColorSpaceKey)
-            image = filter.outputImage ?? image
-        }
+        image = adjustContrast(image, contrast: params.contrast)
         image = adjustHighlightsShadows(image, highlights: params.highlights, shadows: params.shadows)
         if !params.curves.isIdentity {
             let filter = CIFilter(name: "CIColorCurves")!
@@ -178,13 +163,106 @@ public enum EditRenderer {
             filter.setValue(CGColorSpace(name: CGColorSpace.sRGB)!, forKey: kCIInputColorSpaceKey)
             image = filter.outputImage ?? image
         }
-        if params.vibrance != 0 {
-            let filter = CIFilter(name: "CIVibrance")!
-            filter.setValue(image, forKey: kCIInputImageKey)
-            filter.setValue(Vibrance.amount(params.vibrance), forKey: kCIInputAmountKey)
-            image = filter.outputImage ?? image
+        image = adjustVibrance(image, vibrance: params.vibrance)
+        image = adjustSaturation(image, saturation: params.saturation)
+        image = HSLCube.apply(params.hsl, to: image)
+        for mask in params.masks where mask.enabled && !mask.adjustments.isIdentity {
+            let adjusted = applyLocal(mask.adjustments, to: image)
+            let values = MaskRaster.image(size: frame.cropSize) { MaskRaster.value(of: mask, at: $0, frame: frame) }
+            image = blend(adjusted, over: image, mask: values)
+        }
+        image = applyVignette(params.vignette, to: image)
+        if let maskOverlay, let mask = params.masks.first(where: { $0.id == maskOverlay }) {
+            let red = CIImage(color: CIColor(red: 1, green: 0.1, blue: 0.1)).cropped(to: image.extent)
+            let values = MaskRaster.image(size: frame.cropSize) {
+                MaskRaster.value(of: mask, at: $0, frame: frame) * MaskOverlay.opacity
+            }
+            image = blend(red, over: image, mask: values)
         }
         return image
+    }
+
+    /// The red "show mask" tint.
+    public enum MaskOverlay {
+        public static let opacity = 0.5
+    }
+
+    /// Vignette strength: at -100 the edges go to black, at +100 to `maxBrighten` of the way to white.
+    public enum VignetteMix {
+        public static let maxBrighten = 0.7
+    }
+
+    /// The settings of one mask, applied to the whole image (the mask limits them afterwards).
+    static func applyLocal(_ adjustments: MaskAdjustments, to input: CIImage) -> CIImage {
+        var image = adjustWhiteBalance(input, temperature: adjustments.temperature, tint: adjustments.tint)
+        image = adjustExposure(image, ev: adjustments.exposure)
+        image = adjustClarity(image, clarity: adjustments.clarity)
+        image = adjustContrast(image, contrast: adjustments.contrast)
+        image = adjustHighlightsShadows(image, highlights: adjustments.highlights, shadows: adjustments.shadows)
+        image = adjustVibrance(image, vibrance: adjustments.vibrance)
+        return adjustSaturation(image, saturation: adjustments.saturation)
+    }
+
+    /// Saturation slider (-100...100): -100 is black and white, +100 doubles saturation.
+    private static func adjustSaturation(_ image: CIImage, saturation: Double) -> CIImage {
+        guard saturation != 0 else { return image }
+        return image.applyingFilter("CIColorControls", parameters: [
+            kCIInputSaturationKey: 1 + min(max(saturation, -100), 100) / 100,
+            kCIInputBrightnessKey: 0,
+            kCIInputContrastKey: 1,
+        ])
+    }
+
+    private static func applyVignette(_ vignette: Vignette, to image: CIImage) -> CIImage {
+        guard vignette.amount != 0 else { return image }
+        let size = image.extent.size
+        let amount = min(max(vignette.amount, -100), 100) / 100
+        let strength = amount < 0 ? -amount : amount * VignetteMix.maxBrighten
+        let values = MaskRaster.image(size: size) { MaskRaster.vignetteShape(vignette, at: $0, size: size) * strength }
+        let target = CIImage(color: amount < 0 ? .black : .white).cropped(to: image.extent)
+        return blend(target, over: image, mask: values)
+    }
+
+    private static func blend(_ input: CIImage, over background: CIImage, mask: CIImage) -> CIImage {
+        input.applyingFilter("CIBlendWithMask", parameters: [
+            kCIInputBackgroundImageKey: background,
+            kCIInputMaskImageKey: mask,
+        ]).cropped(to: background.extent)
+    }
+
+    private static func adjustWhiteBalance(_ image: CIImage, temperature: Double, tint: Double) -> CIImage {
+        guard temperature != 0 || tint != 0 else { return image }
+        let filter = CIFilter(name: "CITemperatureAndTint")!
+        filter.setValue(image, forKey: kCIInputImageKey)
+        filter.setValue(CIVector(x: WhiteBalance.neutralKelvin, y: 0), forKey: "inputNeutral")
+        filter.setValue(WhiteBalance.targetNeutral(temperature: temperature, tint: tint), forKey: "inputTargetNeutral")
+        return filter.outputImage ?? image
+    }
+
+    private static func adjustExposure(_ image: CIImage, ev: Double) -> CIImage {
+        guard ev != 0 else { return image }
+        let filter = CIFilter(name: "CIExposureAdjust")!
+        filter.setValue(image, forKey: kCIInputImageKey)
+        filter.setValue(ev, forKey: kCIInputEVKey)
+        return filter.outputImage ?? image
+    }
+
+    private static func adjustContrast(_ image: CIImage, contrast: Double) -> CIImage {
+        guard contrast != 0 else { return image }
+        let filter = CIFilter(name: "CIColorCurves")!
+        filter.setValue(image, forKey: kCIInputImageKey)
+        filter.setValue(Contrast.curvesData(contrast: contrast), forKey: "inputCurvesData")
+        filter.setValue(CIVector(x: 0, y: 1), forKey: "inputCurvesDomain")
+        filter.setValue(CGColorSpace(name: CGColorSpace.sRGB)!, forKey: kCIInputColorSpaceKey)
+        return filter.outputImage ?? image
+    }
+
+    private static func adjustVibrance(_ image: CIImage, vibrance: Double) -> CIImage {
+        guard vibrance != 0 else { return image }
+        let filter = CIFilter(name: "CIVibrance")!
+        filter.setValue(image, forKey: kCIInputImageKey)
+        filter.setValue(Vibrance.amount(vibrance), forKey: kCIInputAmountKey)
+        return filter.outputImage ?? image
     }
 
     private static func adjustClarity(_ input: CIImage, clarity: Double) -> CIImage {
