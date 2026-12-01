@@ -1,6 +1,7 @@
+import PhotoSiftCore
 import SwiftUI
 
-/// "Skróty klawiszowe" cheat sheet. Open/close keys are handled by `KeyboardRouter`; a click on the dim area closes it.
+/// "Keyboard shortcuts" cheat sheet. Open/close keys are handled by `KeyboardRouter`; a click on the dim area closes it.
 /// Shortcuts come only from the table in `docs/workflow.md`.
 /// Identifiers: `overlay.shortcuts`, `shortcut.<keys>` per row (e.g. `shortcut.G`, `shortcut.M`, `shortcut.D`).
 struct ShortcutsOverlay: View {
@@ -9,7 +10,14 @@ struct ShortcutsOverlay: View {
     private struct Shortcut: Identifiable {
         let label: String
         let keys: [String]
-        var id: String { keys.joined() }
+        /// Stable accessibility id (`shortcut.<id>`), independent of the language of the key labels.
+        let id: String
+
+        init(label: String, keys: [String], id: String? = nil) {
+            self.label = label
+            self.keys = keys
+            self.id = id ?? keys.joined()
+        }
     }
 
     private struct Group: Identifiable {
@@ -18,46 +26,48 @@ struct ShortcutsOverlay: View {
         var id: String { title }
     }
 
-    private static let groups: [Group] = [
-        Group(title: "Nawigacja", items: [
-            Shortcut(label: "Następne / poprzednie zdjęcie", keys: ["→", "←"]),
-            Shortcut(label: "Siatka ↔ pojedyncze zdjęcie", keys: ["G"]),
-            Shortcut(label: "Tylko zdjęcie, pełny ekran (Esc wychodzi)", keys: ["F"]),
-            Shortcut(label: "Pełny ekran okna", keys: ["⌃⌘F"]),
-            Shortcut(label: "Otwórz zdjęcie z siatki", keys: ["Enter", "dwuklik"]),
-            Shortcut(label: "Filtry: Wszystkie / Ciemnia / Edytowane / Do usunięcia", keys: ["⌘1", "⌘2", "⌘3", "⌘4"]),
-            Shortcut(label: "Otwórz folder", keys: ["⌘O"]),
-            Shortcut(label: "Ustawienia", keys: ["⌘,"]),
+    /// Computed, so the labels follow the current interface language.
+    private static var groups: [Group] { [
+        Group(title: tr("Navigation", "Nawigacja"), items: [
+            Shortcut(label: tr("Next / previous photo", "Następne / poprzednie zdjęcie"), keys: ["→", "←"]),
+            Shortcut(label: tr("Grid ↔ single photo", "Siatka ↔ pojedyncze zdjęcie"), keys: ["G"]),
+            Shortcut(label: tr("Compare with the next photo", "Porównaj z następnym zdjęciem"), keys: ["C"]),
+            Shortcut(label: tr("Photo only, full screen", "Tylko zdjęcie, pełny ekran"), keys: ["F"]),
+            Shortcut(label: tr("Window full screen", "Pełny ekran okna"), keys: ["⌃⌘F"]),
+            Shortcut(label: tr("Open photo from the grid", "Otwórz zdjęcie z siatki"), keys: ["Enter", tr("double-click", "dwuklik")], id: "Enterdwuklik"),
+            Shortcut(label: tr("Filters: All / Darkroom / Edited / To delete", "Filtry: Wszystkie / Ciemnia / Edytowane / Do usunięcia"), keys: ["⌘1", "⌘2", "⌘3", "⌘4"]),
+            Shortcut(label: tr("Open folder", "Otwórz folder"), keys: ["⌘O"]),
+            Shortcut(label: tr("Settings", "Ustawienia"), keys: ["⌘,"]),
         ]),
-        Group(title: "Decyzje", items: [
-            Shortcut(label: "Usuń od razu do Kosza", keys: ["⌫"]),
-            Shortcut(label: "Do usunięcia przy eksporcie (przełącz)", keys: ["X"]),
-            Shortcut(label: "Ciemnia (przełącz)", keys: ["C"]),
+        Group(title: tr("Decisions", "Decyzje"), items: [
+            Shortcut(label: tr("Move to Trash right away", "Usuń od razu do Kosza"), keys: ["⌫"]),
+            Shortcut(label: tr("Mark for deletion on export", "Do usunięcia przy eksporcie"), keys: ["X"]),
+            Shortcut(label: tr("Darkroom", "Ciemnia"), keys: ["P"]),
         ]),
-        Group(title: "Podgląd (przytrzymaj)", items: [
-            Shortcut(label: "Zoom", keys: ["Z"]),
-            Shortcut(label: "Przy zoomie: przybliż / oddal o stopień", keys: ["=", "-"]),
-            Shortcut(label: "Przed/po", keys: ["M"]),
-            Shortcut(label: "Podgląd RAW", keys: ["B"]),
+        Group(title: tr("Preview (hold)", "Podgląd (przytrzymaj)"), items: [
+            Shortcut(label: tr("Zoom", "Zoom"), keys: ["Z"]),
+            Shortcut(label: tr("While zoomed: zoom in / out one step", "Przy zoomie: przybliż / oddal o stopień"), keys: ["=", "-"]),
+            Shortcut(label: tr("Before/after", "Przed/po"), keys: ["M"]),
+            Shortcut(label: tr("RAW preview", "Podgląd RAW"), keys: ["B"]),
         ]),
-        Group(title: "Edycja", items: [
-            Shortcut(label: "Światło", keys: ["E"]),
-            Shortcut(label: "Kadr i prostowanie", keys: ["R"]),
-            Shortcut(label: "Powrót z edycji do przeglądania (w narzędziu Kadr także Enter)", keys: ["D"]),
-            Shortcut(label: "Resetuj edycję", keys: ["⇧⌘R"]),
-            Shortcut(label: "Cofnij / ponów edycję", keys: ["⌘Z", "⇧⌘Z"]),
-            Shortcut(label: "Wyjście z edycji / wyczyszczenie zaznaczenia", keys: ["Esc"]),
+        Group(title: tr("Edit", "Edycja"), items: [
+            Shortcut(label: tr("Light", "Światło"), keys: ["D"]),
+            Shortcut(label: tr("Crop and straighten", "Kadr i prostowanie"), keys: ["R"]),
+            Shortcut(label: tr("Back from editing to browsing", "Powrót z edycji do przeglądania"), keys: ["D", "Esc"]),
+            Shortcut(label: tr("Reset edits", "Resetuj edycję"), keys: ["⇧⌘R"]),
+            Shortcut(label: tr("Undo / redo edit", "Cofnij / ponów edycję"), keys: ["⌘Z", "⇧⌘Z"]),
+            Shortcut(label: tr("Exit editing / clear selection", "Wyjście z edycji / wyczyszczenie zaznaczenia"), keys: ["Esc"]),
         ]),
-        Group(title: "Ustawienia światła i koloru", items: [
-            Shortcut(label: "Kopiuj", keys: ["⇧⌘C"]),
-            Shortcut(label: "Wklej", keys: ["⇧⌘V"]),
+        Group(title: tr("Light and color settings", "Ustawienia światła i koloru"), items: [
+            Shortcut(label: tr("Copy", "Kopiuj"), keys: ["⇧⌘C"]),
+            Shortcut(label: tr("Paste", "Wklej"), keys: ["⇧⌘V"]),
         ]),
-        Group(title: "Zaznaczanie", items: [
-            Shortcut(label: "Zaznacz wszystkie (siatka)", keys: ["⌘A"]),
-            Shortcut(label: "Poruszanie się po siatce", keys: ["←", "↑", "↓", "→"]),
-            Shortcut(label: "Ściąga skrótów", keys: ["?"]),
+        Group(title: tr("Selection", "Zaznaczanie"), items: [
+            Shortcut(label: tr("Select all (grid)", "Zaznacz wszystkie (siatka)"), keys: ["⌘A"]),
+            Shortcut(label: tr("Move around the grid", "Poruszanie się po siatce"), keys: ["←", "↑", "↓", "→"]),
+            Shortcut(label: tr("Keyboard shortcuts", "Ściąga skrótów"), keys: ["?"]),
         ]),
-    ]
+    ] }
 
     var body: some View {
         ZStack {
@@ -72,13 +82,13 @@ struct ShortcutsOverlay: View {
     private var dialog: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Skróty klawiszowe").font(.system(size: 17, weight: .semibold))
+                Text(tr("Keyboard shortcuts", "Skróty klawiszowe")).font(.system(size: 17, weight: .semibold))
                 Spacer()
                 HStack(spacing: 4) {
                     KeyCap("?")
-                    Text("lub")
+                    Text(tr("or", "lub"))
                     KeyCap("esc")
-                    Text("zamyka")
+                    Text(tr("closes", "zamyka"))
                 }
                 .font(.system(size: 12))
                 .foregroundStyle(Palette.secondaryText)

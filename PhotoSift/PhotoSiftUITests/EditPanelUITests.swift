@@ -40,10 +40,10 @@ final class EditPanelUITests: XCTestCase {
     }
 
     @MainActor
-    func testEOpensPanelAndDReturns() throws {
+    func testDOpensPanelAndDReturns() throws {
         let app = try launch(.init(pairs: ["DSC00001"]))
         XCTAssertFalse(element(app, "edit.panel").exists)
-        app.typeKey("e", modifierFlags: [])
+        app.typeKey("d", modifierFlags: [])
         XCTAssertTrue(element(app, "edit.panel").waitForExistence(timeout: 5))
         XCTAssertTrue(element(app, "edit.temperature").exists)
         XCTAssertTrue(element(app, "edit.contrast").exists)
@@ -63,7 +63,7 @@ final class EditPanelUITests: XCTestCase {
         app.typeKey("r", modifierFlags: [])
         XCTAssertTrue(element(app, "crop.overlay").waitForExistence(timeout: 5))
         expectStageImage(app)
-        app.typeKey("e", modifierFlags: [])
+        app.typeKey("d", modifierFlags: [])
         XCTAssertTrue(element(app, "edit.panel").waitForExistence(timeout: 5))
         expectStageImage(app)
         app.typeKey("r", modifierFlags: [])
@@ -83,7 +83,7 @@ final class EditPanelUITests: XCTestCase {
     @MainActor
     func testTemperatureChangeWritesXMP() throws {
         let app = try launch(.init(pairs: ["DSC00001"]))
-        app.typeKey("e", modifierFlags: [])
+        app.typeKey("d", modifierFlags: [])
         let slider = element(app, "edit.temperature")
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
         slider.drag(toNormalizedPosition: 0.8)
@@ -95,7 +95,7 @@ final class EditPanelUITests: XCTestCase {
     @MainActor
     func testUndoAndRedoOfTemperatureChange() throws {
         let app = try launch(.init(pairs: ["DSC00001"]))
-        app.typeKey("e", modifierFlags: [])
+        app.typeKey("d", modifierFlags: [])
         let slider = element(app, "edit.temperature")
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
         let original = element(app, "edit.temperature.value").text
@@ -126,7 +126,7 @@ final class EditPanelUITests: XCTestCase {
     @MainActor
     func testExposureChangeWritesXMP() throws {
         let app = try launch(.init(pairs: ["DSC00001"]))
-        app.typeKey("e", modifierFlags: [])
+        app.typeKey("d", modifierFlags: [])
         let slider = element(app, "edit.exposure")
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
         slider.drag(toNormalizedPosition: 0.75)
@@ -152,7 +152,7 @@ final class EditPanelUITests: XCTestCase {
     func testShadowsChangeWritesXMP() throws {
         throw XCTSkip("Suwaki Światła/Cienie ukryte na życzenie użytkownika, kod zostaje na przyszłość")
         let app = try launch(.init(pairs: ["DSC00001"]))
-        app.typeKey("e", modifierFlags: [])
+        app.typeKey("d", modifierFlags: [])
         let slider = element(app, "edit.shadows")
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
         slider.drag(toNormalizedPosition: 0.75)
@@ -177,8 +177,8 @@ final class EditPanelUITests: XCTestCase {
     @MainActor
     func testDarkroomPhotoIsLockedAndUnmarkUnlocks() throws {
         let app = try launch(.init(pairs: ["DSC00001", "DSC00002"]))
-        app.typeKey("c", modifierFlags: [])
-        app.typeKey("e", modifierFlags: [])
+        app.typeKey("p", modifierFlags: [])
+        app.typeKey("d", modifierFlags: [])
         XCTAssertTrue(element(app, "edit.locked.title").waitForExistence(timeout: 5))
         XCTAssertEqual(element(app, "edit.locked.title").text, "Edycja zablokowana")
         XCTAssertEqual(
@@ -198,7 +198,7 @@ final class EditPanelUITests: XCTestCase {
     func testPasteWhiteBalanceMarksThreeGridSelectedPhotosAsEdited() throws {
         let names = ["DSC00001", "DSC00002", "DSC00003", "DSC00004"]
         let app = try launch(.init(pairs: names))
-        app.typeKey("e", modifierFlags: [])
+        app.typeKey("d", modifierFlags: [])
         let slider = element(app, "edit.temperature")
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
         slider.drag(toNormalizedPosition: 0.8)

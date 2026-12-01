@@ -9,17 +9,17 @@ struct CropSection: View {
     var body: some View {
         let params = session.currentEditParams
         VStack(alignment: .leading, spacing: 10) {
-            EditSectionLabel("Orientacja")
+            EditSectionLabel(tr("Orientation", "Orientacja"))
             HStack(spacing: 2) {
                 orientationButton("3:2", symbol: "rectangle", .landscape, current: params?.orientation)
                 orientationButton("2:3", symbol: "rectangle.portrait", .portrait, current: params?.orientation)
             }
             .padding(2)
             .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
-            EditSectionLabel("Prostowanie")
+            EditSectionLabel(tr("Straighten", "Prostowanie"))
                 .padding(.top, 6)
             EditSlider(
-                title: "Kąt", id: "edit.angle",
+                title: tr("Angle", "Kąt"), id: "edit.angle",
                 value: Binding(
                     get: { params?.angle ?? 0 },
                     set: { setAngle($0) }
@@ -51,7 +51,7 @@ struct CropSection: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(orientation == .landscape ? "Poziom 3:2" : "Pion 2:3")
+        .help(orientation == .landscape ? tr("Landscape 3:2", "Poziom 3:2") : tr("Portrait 2:3", "Pion 2:3"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("edit.orientation.\(orientation.rawValue)")
     }

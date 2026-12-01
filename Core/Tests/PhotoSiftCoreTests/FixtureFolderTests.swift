@@ -25,10 +25,10 @@ import PhotoSiftTestSupport
 
         #expect(folder.baseNames == ["DSC00001", "DSC00002", "DSC00003", "DSC00004"])
         #expect(try names(in: folder.url) == [
-            "Album", "Ciemnia", "DSC00001.ARW", "DSC00001.JPG", "DSC00002.ARW", "DSC00002.JPG",
-            "DSC00003.JPG", "DSC00004.ARW",
+            "Album", "DSC00001.ARW", "DSC00001.JPG", "DSC00002.ARW", "DSC00002.JPG",
+            "DSC00003.JPG", "DSC00004.ARW", "Darkroom",
         ])
-        #expect(try names(in: folder.url.appendingPathComponent("Ciemnia")) == ["DSC00005.JPG"])
+        #expect(try names(in: folder.url.appendingPathComponent("Darkroom")) == ["DSC00005.JPG"])
         #expect(try names(in: folder.url.appendingPathComponent("Album")) == ["DSC00006.JPG"])
     }
 

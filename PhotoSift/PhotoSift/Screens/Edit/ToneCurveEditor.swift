@@ -37,7 +37,7 @@ struct ToneCurveEditor: View {
                 .buttonStyle(.plain)
                 .disabled(curves[channel].isIdentity)
                 .opacity(curves[channel].isIdentity ? 0.4 : 1)
-                .help("Resetuj krzywą kanału")
+                .help(tr("Reset channel curve", "Resetuj krzywą kanału"))
                 .accessibilityIdentifier("edit.curve.reset")
             }
             GeometryReader { proxy in

@@ -95,7 +95,7 @@ final class ExportSheetUITests: XCTestCase {
         exportAndClose(app)
         waitForLabel(app.buttons["toolbar.export"], "Eksportuj (0)")
 
-        app.typeKey("e", modifierFlags: [])
+        app.typeKey("d", modifierFlags: [])
         let slider = element(app, "edit.temperature")
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
         slider.drag(toNormalizedPosition: 0.8)

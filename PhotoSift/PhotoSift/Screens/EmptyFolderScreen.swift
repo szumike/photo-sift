@@ -1,3 +1,4 @@
+import PhotoSiftCore
 import SwiftUI
 
 /// Shown when the opened folder has no JPG or ARW files.
@@ -10,16 +11,18 @@ struct EmptyFolderScreen: View {
             Image(systemName: "folder")
                 .font(.system(size: 52, weight: .ultraLight))
                 .foregroundStyle(.white.opacity(0.5))
-            Text("Ten folder nie zawiera zdjęć")
+            Text(tr("This folder has no photos", "Ten folder nie zawiera zdjęć"))
                 .font(.system(size: 20, weight: .semibold))
-            Text("Photo Sift pokazuje tylko pliki JPG i ARW. Inne pliki są pomijane.")
+            Text(tr(
+                "Photo Sift shows only JPG and ARW files. Other files are skipped.",
+                "Photo Sift pokazuje tylko pliki JPG i ARW. Inne pliki są pomijane."))
                 .font(.system(size: 13))
                 .foregroundStyle(Palette.secondaryText)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 440)
             Button { model.chooseFolder() } label: {
                 HStack(spacing: 8) {
-                    Text("Otwórz inny folder…")
+                    Text(tr("Open another folder…", "Otwórz inny folder…"))
                     Text("⌘O")
                         .font(.system(size: 11, weight: .medium))
                         .padding(.horizontal, 6).padding(.vertical, 1)

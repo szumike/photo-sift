@@ -34,7 +34,20 @@ final class AppModel {
         didSet { defaults.set(hiddenToolsEnabled, forKey: Self.hiddenToolsKey) }
     }
 
-    /// Where "Do Ciemni" sends the RAWs; persisted under `darkroom.target`.
+    /// Interface language (Settings); persisted under `ui.language`, English by default. Applied at once:
+    /// `MainWindow` and `SettingsView` rebuild when it changes.
+    var language: AppLanguage {
+        didSet {
+            L10n.language = language
+            defaults.set(language.rawValue, forKey: Self.languageKey)
+        }
+    }
+
+    /// Darkroom and Album subfolder names (Settings); persisted under `folders.darkroom` and `folders.album`.
+    /// Use `setFolderNames(_:)`, which also reopens the open folder with the new names.
+    private(set) var folderNames: FolderNames
+
+    /// Where "Send to Darkroom" sends the RAWs; persisted under `darkroom.target`.
     var darkroomTarget: DarkroomTarget {
         didSet { defaults.set(darkroomTarget.rawValue, forKey: Self.darkroomTargetKey) }
     }
@@ -48,6 +61,9 @@ final class AppModel {
     @ObservationIgnored private static let zoomLevelKey = "ui.zoomLevel"
     @ObservationIgnored private static let darkroomTargetKey = "darkroom.target"
     @ObservationIgnored private static let hiddenToolsKey = "ui.hiddenTools"
+    @ObservationIgnored private static let languageKey = "ui.language"
+    @ObservationIgnored private static let darkroomFolderKey = "folders.darkroom"
+    @ObservationIgnored private static let albumFolderKey = "folders.album"
     @ObservationIgnored private let keyboard = KeyboardRouter()
     @ObservationIgnored private var didStart = false
     @ObservationIgnored private var terminationObserver: (any NSObjectProtocol)?
@@ -63,6 +79,18 @@ final class AppModel {
         zoomLevel = Self.zoomLevels.contains(storedZoom) ? storedZoom : 1
         hiddenToolsEnabled = defaults.bool(forKey: Self.hiddenToolsKey)
         darkroomTarget = defaults.string(forKey: Self.darkroomTargetKey).flatMap(DarkroomTarget.init) ?? .folder
+        let language = defaults.string(forKey: Self.languageKey).flatMap(AppLanguage.init) ?? .en
+        self.language = language
+        L10n.language = language
+        // Installs from before 0.10.0 used a fixed `Ciemnia/`; keep it for them so their sessions still match.
+        let isEarlierInstall = defaults.object(forKey: RecentFoldersStore.key) != nil
+            || defaults.object(forKey: Self.zoomLevelKey) != nil
+            || defaults.object(forKey: Self.darkroomTargetKey) != nil
+        let storedNames = FolderNames(
+            darkroom: defaults.string(forKey: Self.darkroomFolderKey) ?? (isEarlierInstall ? "Ciemnia" : FolderNames.standard.darkroom),
+            album: defaults.string(forKey: Self.albumFolderKey) ?? FolderNames.standard.album
+        )
+        folderNames = storedNames.isValid ? storedNames : .standard
         recentFoldersStore = RecentFoldersStore(defaults: defaults)
         resumeStore = ResumeStore(defaults: defaults)
         terminationObserver = NotificationCenter.default.addObserver(
@@ -119,9 +147,11 @@ final class AppModel {
         let folder = url.standardizedFileURL
         let newSession: Session
         do {
-            newSession = try Session(folder: folder, resumeID: photoID ?? resumeStore.lastPhotoID(in: folder))
+            newSession = try Session(
+                folder: folder, resumeID: photoID ?? resumeStore.lastPhotoID(in: folder), folderNames: folderNames
+            )
         } catch {
-            show(Toast("Nie udało się otworzyć folderu", subtext: folder.path))
+            show(Toast(tr("Couldn’t open the folder", "Nie udało się otworzyć folderu"), subtext: folder.path))
             return
         }
         session = newSession
@@ -129,6 +159,7 @@ final class AppModel {
         sheet = nil
         showShortcuts = false
         endPresentation()
+        viewState.isComparing = false
         viewState.resetHolds()
         recentFoldersStore.record(RecentFolder(
             name: folder.lastPathComponent, path: folder.path, photoCount: newSession.photos.count, date: Date()
@@ -140,13 +171,28 @@ final class AppModel {
         if photoID == nil, let toast = newSession.toast { show(toast, from: newSession) }
     }
 
+    /// Stores valid folder names and reopens the open folder on the same photo, so Darkroom and Album states
+    /// are read from the new subfolders. Returns false (nothing changed) for invalid names.
+    @discardableResult
+    func setFolderNames(_ names: FolderNames) -> Bool {
+        guard names.isValid else { return false }
+        guard names != folderNames else { return true }
+        folderNames = names
+        defaults.set(names.darkroom, forKey: Self.darkroomFolderKey)
+        defaults.set(names.album, forKey: Self.albumFolderKey)
+        if let session, sheet == nil, !session.isExporting, !session.isSendingToDarkroom {
+            openFolder(session.folder, startingAt: session.currentID)
+        }
+        return true
+    }
+
     /// Asks for a folder (folders only) and opens it.
     func chooseFolder() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = "Otwórz"
+        panel.prompt = tr("Open", "Otwórz")
         panel.begin { [weak self] response in
             guard response == .OK, let url = panel.url else { return }
             MainActor.assumeIsolated { self?.openFolder(url) }
@@ -161,6 +207,7 @@ final class AppModel {
         sheet = nil
         showShortcuts = false
         endPresentation()
+        viewState.isComparing = false
         viewState.resetHolds()
     }
 
@@ -170,12 +217,14 @@ final class AppModel {
         resumeStore.setLastPhotoID(id, in: session.folder)
     }
 
-    /// Warms the previews of the two photos on each side of the current one.
+    /// Warms the previews of the two photos on each side of the current one, one at a time:
+    /// next, the one after it, then previous and the one before it (browsing goes mostly forward).
     func prefetchNeighbours(of session: Session) async {
         let visible = session.visiblePhotos
         guard let id = session.currentID, let index = visible.firstIndex(where: { $0.id == id }) else { return }
-        let range = max(0, index - 2)...min(visible.count - 1, index + 2)
-        let ids = range.filter { $0 != index }.map { visible[$0].id }
+        let ids = [index + 1, index + 2, index - 1, index - 2]
+            .filter { visible.indices.contains($0) }
+            .map { visible[$0].id }
         await loader.prefetch(ids: ids)
     }
 
@@ -216,6 +265,26 @@ final class AppModel {
     }
 
     // MARK: Shared actions (toolbar and keyboard)
+
+    /// P / toolbar: compares the current photo with the next one, or ends the comparison.
+    /// From edit mode or the grid it switches to browsing the single view first.
+    func toggleCompare() {
+        guard let session, session.currentID != nil else { return }
+        if isComparing {
+            viewState.isComparing = false
+        } else {
+            if session.viewMode == .grid { session.toggleView() }
+            if session.mode == .edit { session.exitEdit() }
+            viewState.isComparing = true
+        }
+        viewState.isZoomHeld = false
+    }
+
+    /// The comparison is on screen (not hidden by edit mode or the grid).
+    var isComparing: Bool {
+        guard let session else { return false }
+        return viewState.isComparing && session.mode == .browse && session.viewMode == .single
+    }
 
     func toggleEdit() {
         guard let session, session.currentID != nil else { return }
@@ -267,6 +336,8 @@ struct MainWindow: View {
                 content
             }
         }
+        // Strings come from `tr(_:_:)`, which SwiftUI cannot observe: rebuild everything when the language changes.
+        .id(model.language)
         .background(viewState.isPresenting ? Color.black : Palette.window)
         .foregroundStyle(.white.opacity(0.9))
         .overlay { if model.showShortcuts { ShortcutsOverlay() } }
@@ -290,6 +361,9 @@ struct MainWindow: View {
             if let toast, let session = model.session { model.show(toast, from: session) }
         }
         .onChange(of: model.session?.currentID) { model.recordPosition() }
+        // Editing (E, R, toolbar) and the grid end the comparison.
+        .onChange(of: model.session?.mode) { _, mode in if mode == .edit { viewState.isComparing = false } }
+        .onChange(of: model.session?.viewMode) { _, mode in if mode == .grid { viewState.isComparing = false } }
         .onChange(of: model.session?.photos) { _, photos in
             if let photos { Task { await model.loader.setItems(photos) } }
         }

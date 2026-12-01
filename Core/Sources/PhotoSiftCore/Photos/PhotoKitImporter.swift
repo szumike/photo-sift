@@ -15,7 +15,7 @@ public struct PhotoKitImporter: PhotosImporting {
         var report = PhotosImportReport()
         let readable = items.filter { item in
             guard FileManager.default.isReadableFile(atPath: item.rawURL.path) else {
-                report.failures[item.id] = "nie można odczytać pliku"
+                report.failures[item.id] = tr("can’t read the file", "nie można odczytać pliku")
                 return false
             }
             return true
@@ -37,7 +37,7 @@ public struct PhotoKitImporter: PhotosImporting {
             }
         }
         for item in readable where report.assetIDs[item.id] == nil && report.failures[item.id] == nil {
-            report.failures[item.id] = "Zdjęcia nie utworzyły elementu"
+            report.failures[item.id] = tr("Photos didn’t create an item", "Zdjęcia nie utworzyły elementu")
         }
         return report
     }

@@ -17,6 +17,11 @@ final class ViewState {
     var zoomPoint = CGPoint(x: 0.5, y: 0.5)
     /// F mode: only the current photo fills the window (toolbar, filmstrip and info panel hidden).
     var isPresenting = false
+    /// P: the current photo (left, receives decisions) next to the following one (right). Shown only while
+    /// browsing the single view; entering edit or the grid ends it (`MainWindow`).
+    var isComparing = false
+    /// Photos of the comparison whose zoomed image is ready; both panes zoom only when all are (`PhotoPane`).
+    var zoomReadyIDs: Set<String> = []
     /// Column count of the grid; written by `GridView`, read by `KeyboardRouter` for ↑ and ↓.
     var gridColumns = 6
     /// The mask being edited (hidden tools): its settings replace the list in "Maski" and its handles are on the photo.

@@ -29,6 +29,33 @@ struct SessionNavigationTests {
         #expect(session.currentID == "A3")
     }
 
+    @Test func nextPhotoIsTheOneAfterCurrent() throws {
+        let session = try session()
+        #expect(session.nextPhoto?.id == "A2")
+        session.next(); session.next()
+        #expect(session.nextPhoto == nil)
+    }
+
+    @Test func nextPhotoFollowsFilter() throws {
+        let session = try session(.init(pairs: ["A1", "A2", "A3"]))
+        session.toggleDarkroom()          // A1
+        session.next(); session.next()
+        session.toggleDarkroom()          // A3
+        session.setFilter(.darkroom)
+        session.previous()
+        #expect(session.currentID == "A1")
+        #expect(session.nextPhoto?.id == "A3")
+    }
+
+    @Test func nextPairStopsWhenRightSideIsLast() throws {
+        let session = try session()
+        session.nextPair()
+        #expect(session.currentID == "A2")
+        #expect(session.nextPhoto?.id == "A3")
+        session.nextPair()
+        #expect(session.currentID == "A2")
+    }
+
     @Test func previousSteps() throws {
         let session = try session()
         session.next(); session.next(); session.next()
@@ -42,7 +69,7 @@ struct SessionNavigationTests {
     @Test func resumeStartsOnGivenPhotoWithToast() throws {
         let session = try session(resumeID: "A2")
         #expect(session.currentID == "A2")
-        #expect(session.toast?.text == "Wznowiono od zdjęcia 2 z 3")
+        #expect(session.toast?.text == "Resumed at photo 2 of 3")
         let unknown = try self.session(resumeID: "nope")
         #expect(unknown.currentID == "A1")
         #expect(unknown.toast == nil)

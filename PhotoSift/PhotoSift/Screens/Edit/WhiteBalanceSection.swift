@@ -17,10 +17,10 @@ struct WhiteBalanceSection: View {
         let params = session.currentEditParams
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                EditSectionLabel("Światło")
+                EditSectionLabel(tr("Light", "Światło"))
                 Spacer()
                 HStack(spacing: 4) {
-                    iconButton("doc.on.doc", help: "Kopiuj ustawienia światła i koloru (⇧⌘C)", id: "edit.copy") {
+                    iconButton("doc.on.doc", help: tr("Copy light and color settings (⇧⌘C)", "Kopiuj ustawienia światła i koloru (⇧⌘C)"), id: "edit.copy") {
                         session.copyEdit()
                     }
                     iconButton(
@@ -34,13 +34,13 @@ struct WhiteBalanceSection: View {
                 }
             }
             EditSlider(
-                title: "Ekspozycja", id: "edit.exposure",
+                title: tr("Exposure", "Ekspozycja"), id: "edit.exposure",
                 value: binding(params?.exposure ?? 0) { $0.exposure = $1 },
                 range: -2...2, step: 0.05, neutral: 0, track: .exposure, format: Self.formatEV,
                 onEditingChanged: gesture, keyStep: 0.1
             )
             EditSlider(
-                title: "Kontrast", id: "edit.contrast",
+                title: tr("Contrast", "Kontrast"), id: "edit.contrast",
                 value: binding(params?.contrast ?? 0) { $0.contrast = $1 },
                 range: -100...100, step: 1, neutral: 0, track: .plain, format: Self.format,
                 onEditingChanged: gesture, keyStep: 5
@@ -48,61 +48,61 @@ struct WhiteBalanceSection: View {
             .padding(.bottom, showsHiddenTools ? 0 : 14)
             if showsHiddenTools {
                 EditSlider(
-                    title: "Światła", id: "edit.highlights",
+                    title: tr("Highlights", "Światła"), id: "edit.highlights",
                     value: binding(params?.highlights ?? 0) { $0.highlights = $1 },
                     range: -100...100, step: 1, neutral: 0, track: .plain, format: Self.format,
                     onEditingChanged: gesture, keyStep: 5
                 )
                 EditSlider(
-                    title: "Cienie", id: "edit.shadows",
+                    title: tr("Shadows", "Cienie"), id: "edit.shadows",
                     value: binding(params?.shadows ?? 0) { $0.shadows = $1 },
                     range: -100...100, step: 1, neutral: 0, track: .plain, format: Self.format,
                     onEditingChanged: gesture, keyStep: 5
                 )
                 EditSlider(
-                    title: "Clarity", id: "edit.clarity",
+                    title: tr("Clarity", "Clarity"), id: "edit.clarity",
                     value: binding(params?.clarity ?? 0) { $0.clarity = $1 },
                     range: -100...100, step: 1, neutral: 0, track: .plain, format: Self.format,
                     onEditingChanged: gesture, keyStep: 5
                 )
                 .padding(.bottom, 14)
             }
-            EditSectionLabel("Balans bieli")
+            EditSectionLabel(tr("White balance", "Balans bieli"))
             EditSlider(
-                title: "Temperatura", id: "edit.temperature",
+                title: tr("Temp", "Temperatura"), id: "edit.temperature",
                 value: binding(params?.temperature ?? 0) { $0.temperature = $1 },
                 range: -EditRenderer.WhiteBalance.temperatureLimit...EditRenderer.WhiteBalance.temperatureLimit,
                 step: 1, neutral: 0, track: .temperature, format: Self.format,
                 onEditingChanged: gesture, keyStep: 5
             )
             EditSlider(
-                title: "Tint", id: "edit.tint",
+                title: tr("Tint", "Tint"), id: "edit.tint",
                 value: binding(params?.tint ?? 0) { $0.tint = $1 },
                 range: -100...100, step: 1, neutral: 0, track: .tint, format: Self.format,
                 onEditingChanged: gesture, keyStep: 5
             )
             .padding(.bottom, 14)
-            EditSectionLabel("Kolor")
+            EditSectionLabel(tr("Color", "Kolor"))
             EditSlider(
-                title: "Vibrance", id: "edit.vibrance",
+                title: tr("Vibrance", "Vibrance"), id: "edit.vibrance",
                 value: binding(params?.vibrance ?? 0) { $0.vibrance = $1 },
                 range: -100...100, step: 1, neutral: 0, track: .vibrance, format: Self.format,
                 onEditingChanged: gesture, keyStep: 5
             )
             if showsHiddenTools {
                 EditSlider(
-                    title: "Nasycenie", id: "edit.saturation",
+                    title: tr("Saturation", "Nasycenie"), id: "edit.saturation",
                     value: binding(params?.saturation ?? 0) { $0.saturation = $1 },
                     range: -100...100, step: 1, neutral: 0, track: .vibrance, format: Self.format,
                     onEditingChanged: gesture, keyStep: 5
                 )
-                EditSectionLabel("Krzywa")
+                EditSectionLabel(tr("Tone curve", "Krzywa"))
                     .padding(.top, 14)
                 ToneCurveEditor(session: session, curves: params?.curves ?? .identity)
                 EditSectionLabel("HSL")
                     .padding(.top, 14)
                 HSLSection(session: session, hsl: params?.hsl ?? .identity)
-                EditSectionLabel("Winieta")
+                EditSectionLabel(tr("Vignette", "Winieta"))
                     .padding(.top, 14)
                 VignetteSection(session: session, vignette: params?.vignette ?? .none)
             }
@@ -112,19 +112,20 @@ struct WhiteBalanceSection: View {
 
     private var pasteHelp: String {
         session.targetIDs.count > 1
-            ? "Wklej ustawienia na \(session.targetIDs.count) zaznaczone (⇧⌘V)"
-            : "Wklej ustawienia (⇧⌘V)"
+            ? tr("Paste settings to \(session.targetIDs.count) selected (⇧⌘V)", "Wklej ustawienia na \(session.targetIDs.count) zaznaczone (⇧⌘V)")
+            : tr("Paste settings (⇧⌘V)", "Wklej ustawienia (⇧⌘V)")
     }
 
     private static func format(_ value: Double) -> String {
         String(format: "%+.0f", value + 0).replacingOccurrences(of: "+0", with: "0")
     }
 
-    /// "+0,5 EV" with the Polish decimal comma; zero reads "0 EV".
+    /// "+0,5 EV" with the decimal comma in Polish ("+0.5 EV" in English); zero reads "0 EV".
     private static func formatEV(_ value: Double) -> String {
         let rounded = (value * 10).rounded() / 10
         guard rounded != 0 else { return "0 EV" }
-        return String(format: "%+.1f EV", rounded).replacingOccurrences(of: ".", with: ",")
+        let text = String(format: "%+.1f EV", rounded)
+        return L10n.language == .pl ? text.replacingOccurrences(of: ".", with: ",") : text
     }
 
     private func gesture(_ isEditing: Bool) {

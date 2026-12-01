@@ -6,9 +6,11 @@ import Observation
 /// State and actions of one opened session folder (see `docs/workflow.md`).
 @MainActor @Observable
 public final class Session {
-    public static let lockedEditText = "Tego zdjęcia nie edytujesz w Photo Sift"
+    public static var lockedEditText: String { tr("You can’t edit this photo in Photo Sift", "Tego zdjęcia nie edytujesz w Photo Sift") }
 
     public let folder: URL
+    /// The Darkroom and Album subfolder names this session uses.
+    public let folderNames: FolderNames
 
     // MARK: State
 
@@ -58,24 +60,27 @@ public final class Session {
     ///   - resumeID: photo to start on (resume); ignored when it is not in the folder.
     ///   - saveDelay: pause after the last edit before it is written to XMP.
     ///   - photosImporter: imports RAWs into Apple Photos for the `.photos` Darkroom target.
+    ///   - folderNames: the Darkroom and Album subfolders (Settings).
     public init(
         folder: URL,
         resumeID: String? = nil,
+        folderNames: FolderNames = .standard,
         saveDelay: Duration = .milliseconds(300),
         photosImporter: any PhotosImporting = PhotoKitImporter()
     ) throws {
         self.folder = folder
+        self.folderNames = folderNames
         self.saveDelay = saveDelay
         self.photosImporter = photosImporter
-        exporter = AlbumExporter(sessionFolder: folder)
-        let scanned = try FolderScanner.scan(folder: folder)
+        exporter = AlbumExporter(sessionFolder: folder, albumFolderName: folderNames.album)
+        let scanned = try FolderScanner.scan(folder: folder, darkroomFolderName: folderNames.darkroom)
         photos = scanned
         for item in scanned {
             states[item.id] = (try? store.read(at: item.sidecarURL)) ?? SidecarState()
         }
         if let resumeID, let index = scanned.firstIndex(where: { $0.id == resumeID }) {
             currentID = resumeID
-            toast = Toast("Wznowiono od zdjęcia \(index + 1) z \(scanned.count)")
+            toast = Toast(tr("Resumed at photo \(index + 1) of \(scanned.count)", "Wznowiono od zdjęcia \(index + 1) z \(scanned.count)"))
         } else {
             currentID = scanned.first?.id
         }
@@ -96,6 +101,13 @@ public final class Session {
     }
 
     public var currentPhoto: PhotoItem? { currentID.flatMap(photo(id:)) }
+
+    /// The visible photo right after the current one: the right side of the comparison (P).
+    public var nextPhoto: PhotoItem? {
+        let visible = visiblePhotos
+        guard let id = currentID, let index = visible.firstIndex(where: { $0.id == id }), index + 1 < visible.count else { return nil }
+        return visible[index + 1]
+    }
 
     /// 1-based position of the current photo among the visible ones.
     public var currentPosition: Int? {
@@ -163,6 +175,13 @@ public final class Session {
         if index + 1 < visible.count {
             setCurrent(visible[index + 1].id)
         }
+    }
+
+    /// → in the comparison: the pair (current, next) moves by one, but only while the right side has a photo after it.
+    public func nextPair() {
+        let visible = visiblePhotos
+        guard let id = currentID, let index = visible.firstIndex(where: { $0.id == id }), index + 2 < visible.count else { return }
+        setCurrent(visible[index + 1].id)
     }
 
     public func previous() {
@@ -272,13 +291,14 @@ public final class Session {
 
         if failed > 0 {
             toast = Toast(
-                "Nie przeniesiono do Kosza: \(PolishPlural.photos(failed))",
-                subtext: "Sprawdź uprawnienia do plików."
+                tr("Not moved to the Trash: \(L10n.photos(failed))", "Nie przeniesiono do Kosza: \(L10n.photos(failed))"),
+                subtext: tr("Check file permissions.", "Sprawdź uprawnienia do plików.")
             )
         } else if deleted.count == 1, let id = deleted.first {
-            toast = Toast("\(id) w Koszu", subtext: trashSubtext(trashedTypes))
+            toast = Toast(tr("\(id) moved to the Trash", "\(id) w Koszu"), subtext: trashSubtext(trashedTypes))
         } else if !deleted.isEmpty {
-            toast = Toast("\(PolishPlural.photos(deleted.count)) w Koszu", subtext: trashSubtext(trashedTypes))
+            let label = L10n.photos(deleted.count)
+            toast = Toast(tr("\(label) moved to the Trash", "\(label) w Koszu"), subtext: trashSubtext(trashedTypes))
         }
     }
 
@@ -294,7 +314,7 @@ public final class Session {
             state.markedForDeletion = marking
             if marking && !isSent(item) { state.markedForDarkroom = false }
             guard persistNow(state, for: item) else {
-                toast = Toast("Nie udało się zapisać pliku XMP", subtext: item.sidecarURL.lastPathComponent)
+                toast = Toast(tr("Couldn’t save the XMP file", "Nie udało się zapisać pliku XMP"), subtext: item.sidecarURL.lastPathComponent)
                 continue
             }
             states[item.id] = state
@@ -303,10 +323,13 @@ public final class Session {
         refreshExportCount()
 
         guard !changed.isEmpty else { return }
-        let label = items.count == 1 ? changed[0].id : PolishPlural.photos(changed.count)
+        let label = items.count == 1 ? changed[0].id : L10n.photos(changed.count)
         toast = marking
-            ? Toast("\(label) → do usunięcia", subtext: "Trafi do Kosza przy eksporcie")
-            : Toast("\(label): bez usuwania")
+            ? Toast(
+                tr("\(label) → marked for deletion", "\(label) → do usunięcia"),
+                subtext: tr("Moves to the Trash on export", "Trafi do Kosza przy eksporcie")
+            )
+            : Toast(tr("\(label): not for deletion", "\(label): bez usuwania"))
     }
 
     /// Toggles Darkroom on the current photo or the grid selection.
@@ -323,7 +346,7 @@ public final class Session {
             let unmarked = clearDeletionMarks(of: items)
             if let blocked = items.first {
                 let reason = isSent(blocked) ? alreadySentToast(blocked) : Toast(Self.noRawText)
-                toast = unmarked > 0 ? Toast(reason.text, subtext: "Zdjęte oznaczenie do usunięcia.") : reason
+                toast = unmarked > 0 ? Toast(reason.text, subtext: tr("Deletion mark removed.", "Zdjęte oznaczenie do usunięcia.")) : reason
             }
             return
         }
@@ -338,7 +361,7 @@ public final class Session {
             state.markedForDarkroom = marking
             if marking { state.markedForDeletion = false }
             guard persistNow(state, for: item) else {
-                toast = Toast("Nie udało się zapisać pliku XMP", subtext: item.sidecarURL.lastPathComponent)
+                toast = Toast(tr("Couldn’t save the XMP file", "Nie udało się zapisać pliku XMP"), subtext: item.sidecarURL.lastPathComponent)
                 continue
             }
             states[item.id] = state
@@ -350,13 +373,19 @@ public final class Session {
         guard count > 0 else { return }
         var message: Toast
         if items.count == 1, let item = changed.first {
-            message = Toast(marking ? "\(item.id) → Ciemnia" : "\(item.id): bez Ciemni")
+            message = Toast(Self.darkroomToggleText(item.id, marking: marking))
         } else {
-            let label = PolishPlural.photos(count)
-            message = Toast(marking ? "\(label) → Ciemnia" : "\(label): bez Ciemni")
+            message = Toast(Self.darkroomToggleText(L10n.photos(count), marking: marking))
         }
         if skipped > 0 {
-            message = Toast(message.text, subtext: "Pominięto \(skipped) (brak RAW lub już w Ciemnia/)")
+            let darkroom = folderNames.darkroom
+            message = Toast(
+                message.text,
+                subtext: tr(
+                    "Skipped \(skipped) (no RAW or already in \(darkroom)/)",
+                    "Pominięto \(skipped) (brak RAW lub już w \(darkroom)/)"
+                )
+            )
         }
         toast = message
     }
@@ -426,7 +455,7 @@ public final class Session {
         recordStep(before: states[item.id]?.edit, after: nil, for: item.id)
         states[item.id]?.edit = nil
         saveNow(item.id)
-        toast = Toast("Edycja zresetowana")
+        toast = Toast(tr("Edit reset", "Edycja zresetowana"))
     }
 
     /// Copies the light and colour settings of the current photo (not crop, straightening or orientation).
@@ -434,34 +463,35 @@ public final class Session {
         guard let item = currentPhoto else { return }
         let params = editParams(for: item)
         editClipboard = EditClipboard(params)
-        toast = Toast("Skopiowano ustawienia", subtext: Self.clipboardSummary(params))
+        toast = Toast(tr("Settings copied", "Skopiowano ustawienia"), subtext: Self.clipboardSummary(params))
     }
 
-    /// "Temp. 25 · Tint -10 · Ekspozycja +0,5 EV"; only the settings that are not zero.
+    /// "Exposure +0.5 EV · Temp. 25 · Tint -10" (Polish: "Ekspozycja +0,5 EV"); only the settings that are not zero.
     private static func clipboardSummary(_ params: EditParams) -> String {
         var parts: [String] = []
         if params.exposure != 0 {
-            parts.append("Ekspozycja " + String(format: "%+.1f EV", params.exposure).replacingOccurrences(of: ".", with: ","))
+            let value = String(format: "%+.1f EV", params.exposure)
+            parts.append(tr("Exposure \(value)", "Ekspozycja " + value.replacingOccurrences(of: ".", with: ",")))
         }
-        if params.contrast != 0 { parts.append("Kontrast \(slider(params.contrast))") }
-        if params.highlights != 0 { parts.append("Światła \(slider(params.highlights))") }
-        if params.shadows != 0 { parts.append("Cienie \(slider(params.shadows))") }
+        if params.contrast != 0 { parts.append(tr("Contrast", "Kontrast") + " \(slider(params.contrast))") }
+        if params.highlights != 0 { parts.append(tr("Highlights", "Światła") + " \(slider(params.highlights))") }
+        if params.shadows != 0 { parts.append(tr("Shadows", "Cienie") + " \(slider(params.shadows))") }
         if params.temperature != 0 { parts.append("Temp. \(slider(params.temperature))") }
         if params.tint != 0 { parts.append("Tint \(slider(params.tint))") }
         if params.vibrance != 0 { parts.append("Vibrance \(slider(params.vibrance))") }
-        if params.saturation != 0 { parts.append("Nasycenie \(slider(params.saturation))") }
+        if params.saturation != 0 { parts.append(tr("Saturation", "Nasycenie") + " \(slider(params.saturation))") }
         if params.clarity != 0 { parts.append("Clarity \(slider(params.clarity))") }
-        if !params.curves.isIdentity { parts.append("Krzywa") }
+        if !params.curves.isIdentity { parts.append(tr("Curve", "Krzywa")) }
         if !params.hsl.isIdentity { parts.append("HSL") }
-        if params.vignette.amount != 0 { parts.append("Winieta \(slider(params.vignette.amount))") }
-        return parts.isEmpty ? "Bez zmian światła i koloru" : parts.joined(separator: " · ")
+        if params.vignette.amount != 0 { parts.append(tr("Vignette", "Winieta") + " \(slider(params.vignette.amount))") }
+        return parts.isEmpty ? tr("No light or color changes", "Bez zmian światła i koloru") : parts.joined(separator: " · ")
     }
 
     /// Pastes the copied light and colour settings onto the target photos, keeping each one's crop.
     public func pasteEdit() {
         endEditGesture()
         guard let clipboard = editClipboard else {
-            toast = Toast("Najpierw skopiuj ustawienia")
+            toast = Toast(tr("Copy settings first", "Najpierw skopiuj ustawienia"))
             return
         }
         var applied = 0
@@ -481,8 +511,10 @@ public final class Session {
         }
         if applied > 0 { refreshExportCount() }
         toast = Toast(
-            "Wklejono ustawienia: \(PolishPlural.photos(applied))",
-            subtext: skipped > 0 ? "Pominięto \(skipped) (Ciemnia lub tylko RAW)" : nil
+            tr("Settings pasted: \(L10n.photos(applied))", "Wklejono ustawienia: \(L10n.photos(applied))"),
+            subtext: skipped > 0
+                ? tr("Skipped \(skipped) (Darkroom or RAW only)", "Pominięto \(skipped) (Ciemnia lub tylko RAW)")
+                : nil
         )
     }
 
@@ -512,7 +544,8 @@ public final class Session {
         let items = darkroomPending
         guard !items.isEmpty else { return }
         let folder = folder
-        let report = await Task.detached { DarkroomMover(sessionFolder: folder).send(items) }.value
+        let darkroomFolder = folderNames.darkroom
+        let report = await Task.detached { DarkroomMover(sessionFolder: folder, folderName: darkroomFolder).send(items) }.value
 
         for id in report.moved {
             guard let index = photos.firstIndex(where: { $0.id == id }) else { continue }
@@ -523,15 +556,21 @@ public final class Session {
         }
         refreshExportCount()
 
-        var details = ["JPEG-i zostały na miejscu."]
+        var details = [tr("JPEGs stay in place.", "JPEG-i zostały na miejscu.")]
         if !report.conflicts.isEmpty {
-            details.append("Konflikty (plik już jest w Ciemnia/): \(report.conflicts.joined(separator: ", ")).")
+            let conflicts = report.conflicts.joined(separator: ", ")
+            details.append(tr(
+                "Conflicts (file already in \(darkroomFolder)/): \(conflicts).",
+                "Konflikty (plik już jest w \(darkroomFolder)/): \(conflicts)."
+            ))
         }
         if !report.failures.isEmpty {
-            details.append("Błędy: \(report.failures.map(\.id).joined(separator: ", ")).")
+            let failures = report.failures.map(\.id).joined(separator: ", ")
+            details.append(tr("Errors: \(failures).", "Błędy: \(failures)."))
         }
+        let moved = L10n.rawFiles(report.moved.count)
         toast = Toast(
-            "Przeniesiono \(PolishPlural.rawFiles(report.moved.count)) do Ciemnia/",
+            tr("Moved \(moved) to \(darkroomFolder)/", "Przeniesiono \(moved) do \(darkroomFolder)/"),
             subtext: details.joined(separator: " ")
         )
     }
@@ -550,8 +589,11 @@ public final class Session {
             report = try await photosImporter.importRaws(items, albumTitle: albumTitle)
         } catch PhotosImportError.accessDenied {
             toast = Toast(
-                "Brak dostępu do Zdjęć",
-                subtext: "Zezwól w Ustawieniach systemowych → Prywatność → Zdjęcia."
+                tr("No access to Photos", "Brak dostępu do Zdjęć"),
+                subtext: tr(
+                    "Allow it in System Settings → Privacy & Security → Photos.",
+                    "Zezwól w Ustawieniach systemowych → Prywatność → Zdjęcia."
+                )
             )
             return
         } catch {
@@ -559,7 +601,7 @@ public final class Session {
                 if case .failed(let message) = error { return message }
                 return nil
             } ?? error.localizedDescription
-            toast = Toast("Nie udało się dodać do Zdjęć", subtext: reason)
+            toast = Toast(tr("Couldn’t add to Photos", "Nie udało się dodać do Zdjęć"), subtext: reason)
             return
         }
 
@@ -578,14 +620,25 @@ public final class Session {
         }
         refreshExportCount()
 
-        var details = ["Album „\(albumTitle)”. Pliki w folderze bez zmian."]
+        var details = [tr(
+            "Album “\(albumTitle)”. Files in the folder unchanged.",
+            "Album „\(albumTitle)”. Pliki w folderze bez zmian."
+        )]
         if !failedIDs.isEmpty {
-            details.append("Nie dodano: \(failedIDs.map { "\($0) (\(report.failures[$0] ?? ""))" }.joined(separator: ", ")).")
+            let failed = failedIDs.map { "\($0) (\(report.failures[$0] ?? ""))" }.joined(separator: ", ")
+            details.append(tr("Not added: \(failed).", "Nie dodano: \(failed)."))
         }
         if !unsavedIDs.isEmpty {
-            details.append("Nie udało się zapisać XMP: \(unsavedIDs.joined(separator: ", ")). Są już w Zdjęciach — po ponownym otwarciu folderu nie wysyłaj ich drugi raz.")
+            let unsaved = unsavedIDs.joined(separator: ", ")
+            details.append(tr(
+                "Couldn’t save XMP: \(unsaved). They are already in Photos — don’t send them again after reopening the folder.",
+                "Nie udało się zapisać XMP: \(unsaved). Są już w Zdjęciach — po ponownym otwarciu folderu nie wysyłaj ich drugi raz."
+            ))
         }
-        let title = added == 0 ? "Nie udało się dodać do Zdjęć" : "Dodano \(PolishPlural.rawFiles(added)) do Zdjęć"
+        let addedFiles = L10n.rawFiles(added)
+        let title = added == 0
+            ? tr("Couldn’t add to Photos", "Nie udało się dodać do Zdjęć")
+            : tr("Added \(addedFiles) to Photos", "Dodano \(addedFiles) do Zdjęć")
         toast = Toast(title, subtext: details.joined(separator: " "))
     }
 
@@ -604,8 +657,11 @@ public final class Session {
         guard !released.isEmpty else { return 0 }
         refreshExportCount()
         toast = Toast(
-            "\(PolishPlural.photos(released.count)) usunięte ze Zdjęć",
-            subtext: "Zdjęcie jest znów oznaczone — możesz wysłać je ponownie."
+            tr("\(L10n.photos(released.count)) removed from Photos", "\(L10n.photos(released.count)) usunięte ze Zdjęć"),
+            subtext: tr(
+                "The photo is marked again — you can send it once more.",
+                "Zdjęcie jest znów oznaczone — możesz wysłać je ponownie."
+            )
         )
         return released.count
     }
@@ -642,22 +698,36 @@ public final class Session {
         refreshExportCount()
 
         let written = summary.copied + summary.rendered
-        let trashNote = summary.trashed > 0 ? " Do Kosza: \(PolishPlural.photos(summary.trashed))." : ""
+        let album = folderNames.album
+        let trashedPhotos = L10n.photos(summary.trashed)
+        let trashNote = summary.trashed > 0 ? tr(" To the Trash: \(trashedPhotos).", " Do Kosza: \(trashedPhotos).") : ""
+        let exported = tr(
+            "Exported \(L10n.photos(written)) to \(album)/",
+            "Wyeksportowano \(L10n.photos(written)) do \(album)/"
+        )
         if !summary.trashFailed.isEmpty {
+            let failed = summary.trashFailed.joined(separator: ", ")
             toast = Toast(
-                "Nie przeniesiono do Kosza: \(summary.trashFailed.joined(separator: ", "))",
-                subtext: "Sprawdź uprawnienia do plików. Zapisano \(written) z \(plan.pendingCount) w Album/."
+                tr("Not moved to the Trash: \(failed)", "Nie przeniesiono do Kosza: \(failed)"),
+                subtext: tr(
+                    "Check file permissions. Saved \(written) of \(plan.pendingCount) in \(album)/.",
+                    "Sprawdź uprawnienia do plików. Zapisano \(written) z \(plan.pendingCount) w \(album)/."
+                )
             )
         } else if summary.wasCancelled {
-            toast = Toast("Eksport zatrzymany", subtext: "Zapisano \(written) z \(plan.pendingCount).\(trashNote)")
-        } else if !summary.failed.isEmpty {
             toast = Toast(
-                "Wyeksportowano \(PolishPlural.photos(written)) do Album/",
-                subtext: "Błędy: \(summary.failed.joined(separator: ", ")).\(trashNote)"
+                tr("Export stopped", "Eksport zatrzymany"),
+                subtext: tr(
+                    "Saved \(written) of \(plan.pendingCount).\(trashNote)",
+                    "Zapisano \(written) z \(plan.pendingCount).\(trashNote)"
+                )
             )
+        } else if !summary.failed.isEmpty {
+            let failed = summary.failed.joined(separator: ", ")
+            toast = Toast(exported, subtext: tr("Errors: \(failed).\(trashNote)", "Błędy: \(failed).\(trashNote)"))
         } else {
             toast = Toast(
-                "Wyeksportowano \(PolishPlural.photos(written)) do Album/",
+                exported,
                 subtext: trashNote.isEmpty ? nil : String(trashNote.dropFirst())
             )
         }
@@ -668,13 +738,28 @@ public final class Session {
 
     // MARK: Helpers
 
-    static let noRawText = "Brak pliku RAW — nie można wysłać do Ciemni"
+    static var noRawText: String { tr("No RAW file — can’t send to Darkroom", "Brak pliku RAW — nie można wysłać do Ciemni") }
+
+    /// "A1 → Darkroom" / "A1: not for Darkroom".
+    private static func darkroomToggleText(_ label: String, marking: Bool) -> String {
+        marking
+            ? tr("\(label) → Darkroom", "\(label) → Ciemnia")
+            : tr("\(label): not for Darkroom", "\(label): bez Ciemni")
+    }
 
     private func alreadySentToast(_ item: PhotoItem) -> Toast {
+        let album = folder.lastPathComponent
         if isInPhotos(item) {
-            return Toast("RAW jest już w Zdjęciach", subtext: "Album „\(folder.lastPathComponent)”.")
+            return Toast(tr("RAW is already in Photos", "RAW jest już w Zdjęciach"), subtext: tr("Album “\(album)”.", "Album „\(album)”."))
         }
-        return Toast("RAW jest już w Ciemnia/", subtext: "Cofniesz to, przenosząc \(item.id).ARW w Finderze.")
+        let darkroom = folderNames.darkroom
+        return Toast(
+            tr("RAW is already in \(darkroom)/", "RAW jest już w \(darkroom)/"),
+            subtext: tr(
+                "To undo, move \(item.id).ARW back in Finder.",
+                "Cofniesz to, przenosząc \(item.id).ARW w Finderze."
+            )
+        )
     }
 
     /// Takes "do usunięcia" off `items`; returns how many changed.
@@ -728,7 +813,7 @@ public final class Session {
     }
 
     private func trashSubtext(_ types: [String]) -> String {
-        "\(PolishPlural.list(types)) · przywrócisz w Finderze"
+        tr("\(L10n.list(types)) · restore it in Finder", "\(L10n.list(types)) · przywrócisz w Finderze")
     }
 
     private static func fileType(_ url: URL) -> String {
@@ -838,7 +923,7 @@ public final class Session {
         dirty.remove(id)
         guard let item = photo(id: id) else { return }
         if !persistNow(state(of: id), for: item) {
-            toast = Toast("Nie udało się zapisać pliku XMP", subtext: item.sidecarURL.lastPathComponent)
+            toast = Toast(tr("Couldn’t save the XMP file", "Nie udało się zapisać pliku XMP"), subtext: item.sidecarURL.lastPathComponent)
         }
         if refreshing { refreshExportCount() }
     }

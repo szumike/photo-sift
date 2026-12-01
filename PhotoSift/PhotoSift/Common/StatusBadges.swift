@@ -24,7 +24,7 @@ struct StatusBadges: View {
     let session: Session
     /// Album state of the photo, e.g. from `Session.exportPlan()`; nil or a skipped/conflict status shows no badge.
     var albumStatus: ExportStatus?
-    /// Show the "Edycja zablokowana" badge (the single view while editing).
+    /// Show the "Editing locked" badge (the single view while editing).
     var showsLock = false
     /// Text next to the icons (preview) or icons only (thumbnails).
     var showsText = true
@@ -32,30 +32,41 @@ struct StatusBadges: View {
     var body: some View {
         HStack(spacing: 6) {
             if item.isRawOnly {
-                badge("Tylko RAW", icon: "photo", color: Color(white: 0.9), id: "badge.rawOnly", help: "Tylko RAW · podgląd z miniatury w ARW")
+                badge(
+                    tr("RAW only", "Tylko RAW"), icon: "photo", color: Color(white: 0.9), id: "badge.rawOnly",
+                    help: tr("RAW only · preview from the ARW thumbnail", "Tylko RAW · podgląd z miniatury w ARW")
+                )
             }
             if session.showsDarkroom(item) {
                 badge(
-                    session.isInPhotos(item) ? "Ciemnia · RAW w Zdjęciach" : session.isSent(item) ? "Ciemnia · RAW przeniesiony" : "Ciemnia",
-                    icon: "moon.fill", color: Palette.amber, id: "badge.darkroom", help: "Ciemnia"
+                    session.isInPhotos(item)
+                        ? tr("Darkroom · RAW in Photos", "Ciemnia · RAW w Zdjęciach")
+                        : session.isSent(item) ? tr("Darkroom · RAW moved", "Ciemnia · RAW przeniesiony") : tr("Darkroom", "Ciemnia"),
+                    icon: "moon.fill", color: Palette.amber, id: "badge.darkroom", help: tr("Darkroom", "Ciemnia")
                 )
             }
             if session.isMarkedForDeletion(item) {
-                badge("Do usunięcia", icon: "xmark.bin.fill", color: Palette.red, id: "badge.deletion", help: "Do usunięcia przy eksporcie")
+                badge(
+                    tr("Marked for deletion", "Do usunięcia"), icon: "xmark.bin.fill", color: Palette.red, id: "badge.deletion",
+                    help: tr("Marked for deletion on export", "Do usunięcia przy eksporcie")
+                )
             }
             if showsLock && session.isEditLocked(item) {
-                badge("Edycja zablokowana", icon: "lock.fill", color: Palette.amber, id: "badge.locked", help: "Edycja zablokowana")
+                badge(
+                    tr("Editing locked", "Edycja zablokowana"), icon: "lock.fill", color: Palette.amber, id: "badge.locked",
+                    help: tr("Editing locked", "Edycja zablokowana")
+                )
             }
             if session.isEdited(item) {
-                badge(nil, icon: "slider.horizontal.3", color: Palette.edited, id: "badge.edited", help: "Edytowane")
+                badge(nil, icon: "slider.horizontal.3", color: Palette.edited, id: "badge.edited", help: tr("Edited", "Edytowane"))
             }
             switch albumStatus {
             case .current:
-                badge(nil, icon: "checkmark.circle.fill", color: Palette.green, id: "badge.album.current", help: "W Albumie, aktualne")
+                badge(nil, icon: "checkmark.circle.fill", color: Palette.green, id: "badge.album.current", help: tr("In Album, up to date", "W Albumie, aktualne"))
             case .changed:
-                badge(nil, icon: "arrow.triangle.2.circlepath", color: Palette.yellow, id: "badge.album.changed", help: "Zmienione od eksportu")
+                badge(nil, icon: "arrow.triangle.2.circlepath", color: Palette.yellow, id: "badge.album.changed", help: tr("Changed since export", "Zmienione od eksportu"))
             case .notExported:
-                badge(nil, icon: "circle.dashed", color: .white.opacity(0.85), id: "badge.album.new", help: "Nie wyeksportowane")
+                badge(nil, icon: "circle.dashed", color: .white.opacity(0.85), id: "badge.album.new", help: tr("Not exported", "Nie wyeksportowane"))
             default:
                 EmptyView()
             }

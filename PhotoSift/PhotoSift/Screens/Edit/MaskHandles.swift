@@ -77,19 +77,19 @@ struct MaskHandles: View {
             .shadow(color: .black.opacity(0.6), radius: 1)
             .clipShape(Rectangle().path(in: imageRect))
             .allowsHitTesting(false)
-            dot(at: a, id: "mask.handle.start", help: "Pełny efekt") { start, value in
+            dot(at: a, id: "mask.handle.start", help: tr("Full effect", "Pełny efekt")) { start, value in
                 guard case .linear(var shape) = start else { return start }
                 shape.start = canvas(value.location)
                 return .linear(shape)
             }
-            dot(at: middle, id: "mask.handle.move", help: "Przesuń", filled: true) { start, value in
+            dot(at: middle, id: "mask.handle.move", help: tr("Move", "Przesuń"), filled: true) { start, value in
                 guard case .linear(var shape) = start else { return start }
                 let d = delta(value.translation)
                 shape.start = shape.start.offset(by: d)
                 shape.end = shape.end.offset(by: d)
                 return .linear(shape)
             }
-            dot(at: b, id: "mask.handle.end", help: "Brak efektu") { start, value in
+            dot(at: b, id: "mask.handle.end", help: tr("No effect", "Brak efektu")) { start, value in
                 guard case .linear(var shape) = start else { return start }
                 shape.end = canvas(value.location)
                 return .linear(shape)
@@ -135,22 +135,22 @@ struct MaskHandles: View {
             }
             .shadow(color: .black.opacity(0.6), radius: 1)
             .allowsHitTesting(false)
-            dot(at: c, id: "mask.handle.center", help: "Przesuń", filled: true) { start, value in
+            dot(at: c, id: "mask.handle.center", help: tr("Move", "Przesuń"), filled: true) { start, value in
                 guard case .radial(var shape) = start else { return start }
                 shape.center = shape.center.offset(by: delta(value.translation))
                 return .radial(shape)
             }
-            dot(at: point(rx, 0), id: "mask.handle.rx", help: "Szerokość") { start, value in
+            dot(at: point(rx, 0), id: "mask.handle.rx", help: tr("Width", "Szerokość")) { start, value in
                 guard case .radial(var shape) = start else { return start }
                 shape.radiusX = axisLength(from: shape, to: value.location, along: 0)
                 return .radial(shape)
             }
-            dot(at: point(0, -ry), id: "mask.handle.ry", help: "Wysokość") { start, value in
+            dot(at: point(0, -ry), id: "mask.handle.ry", help: tr("Height", "Wysokość")) { start, value in
                 guard case .radial(var shape) = start else { return start }
                 shape.radiusY = axisLength(from: shape, to: value.location, along: .pi / 2)
                 return .radial(shape)
             }
-            dot(at: rotate, id: "mask.handle.rotate", help: "Obróć", symbol: "arrow.triangle.2.circlepath") { start, value in
+            dot(at: rotate, id: "mask.handle.rotate", help: tr("Rotate", "Obróć"), symbol: "arrow.triangle.2.circlepath") { start, value in
                 guard case .radial(var shape) = start else { return start }
                 let center = view(shape.center)
                 shape.angle = atan2(value.location.y - center.y, value.location.x - center.x) * 180 / .pi

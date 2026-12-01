@@ -74,9 +74,9 @@ struct GridCell: View {
 
     private var title: String {
         var parts = [item.id]
-        if session.isMarkedForDeletion(item) { parts.append("do usunięcia") }
-        if session.showsDarkroom(item) { parts.append("Ciemnia") }
-        if session.isEdited(item) { parts.append("edytowane") }
+        if session.isMarkedForDeletion(item) { parts.append(tr("marked for deletion", "do usunięcia")) }
+        if session.showsDarkroom(item) { parts.append(tr("Darkroom", "Ciemnia")) }
+        if session.isEdited(item) { parts.append(tr("edited", "edytowane")) }
         if let albumStatus { parts.append(albumStatus.label) }
         return parts.joined(separator: " · ")
     }

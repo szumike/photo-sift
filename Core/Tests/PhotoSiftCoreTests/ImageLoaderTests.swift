@@ -42,6 +42,18 @@ import UniformTypeIdentifiers
         #expect(size(full) == (600, 400))
     }
 
+    @Test func concurrentRequestsShareOneDecode() async throws {
+        let photos = try items(.init(jpegOnly: ["A", "B"]))
+        let loader = ImageLoader(previewMaxPixelSize: 500)
+        async let first = loader.preview(for: photos[0])
+        async let second = loader.preview(for: photos[0])
+        async let other = loader.fullResolution(for: photos[1])
+        let (a, b, c) = try await (first, second, other)
+        #expect(a === b)
+        #expect(size(c) == (400, 600))
+        #expect(await loader.cachedCount == 2)
+    }
+
     @Test func appliesExifOrientation() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("PhotoSiftOrientation-\(UUID().uuidString)")
@@ -87,9 +99,16 @@ import UniformTypeIdentifiers
         #expect(first === second)
     }
 
+    /// Bytes of one decoded fixture preview (all fixtures have the same pixel count).
+    private func previewBytes(_ photo: PhotoItem) async throws -> Int {
+        let image = try await ImageLoader().preview(for: photo)
+        return image.bytesPerRow * image.height
+    }
+
     @Test func cacheEvictsLeastRecentlyUsed() async throws {
         let photos = try items(.init(jpegOnly: ["A", "B", "C"]))
-        let loader = ImageLoader(cacheLimit: 2)
+        let bytes = try await previewBytes(photos[0])
+        let loader = ImageLoader(cacheByteLimit: bytes * 2 + bytes / 2)
         _ = try await loader.preview(for: photos[0])
         _ = try await loader.preview(for: photos[1])
         _ = try await loader.preview(for: photos[2])
@@ -101,7 +120,8 @@ import UniformTypeIdentifiers
 
     @Test func thumbnailsHaveTheirOwnCacheLimit() async throws {
         let photos = try items(.init(jpegOnly: ["A", "B", "C"]))
-        let loader = ImageLoader(cacheLimit: 1, thumbnailCacheLimit: 2)
+        let bytes = try await previewBytes(photos[0])
+        let loader = ImageLoader(cacheByteLimit: bytes + bytes / 2, thumbnailCacheLimit: 2)
         let preview = try await loader.preview(for: photos[0])
         for photo in photos { _ = try await loader.thumbnail(for: photo) }
         // Thumbnails evicted only thumbnails: the preview survives, the oldest thumbnail is gone.
@@ -129,6 +149,38 @@ import UniformTypeIdentifiers
         _ = try await loader.preview(for: photos[2])
         _ = try await loader.preview(for: photos[3])
         #expect(await loader.cacheHitCount == hitsBefore + 2)
+    }
+
+    @Test func cacheStaysWithinByteLimitAndKeepsNewest() async throws {
+        let photos = try items(.init(jpegOnly: ["A", "B", "C", "D"]))
+        let bytes = try await previewBytes(photos[0])
+        let loader = ImageLoader(cacheByteLimit: bytes * 2 + bytes / 2)
+        for photo in photos { _ = try await loader.preview(for: photo) }
+        #expect(await loader.cachedCount == 2)
+        #expect(await loader.cachedBytes <= bytes * 2 + bytes / 2)
+        // A full-resolution decode larger than the whole limit still stays (alone) as the newest image.
+        let tiny = ImageLoader(cacheByteLimit: 1)
+        _ = try await tiny.preview(for: photos[0])
+        _ = try await tiny.fullResolution(for: photos[1])
+        #expect(await tiny.cachedCount == 1)
+        _ = try await tiny.fullResolution(for: photos[1])
+        #expect(await tiny.cacheHitCount == 1)
+    }
+
+    @Test func cancelledPrefetchSkipsPhotosNotStarted() async throws {
+        let photos = try items(.init(jpegOnly: ["A", "B", "C", "D"]))
+        let loader = ImageLoader()
+        await loader.setItems(photos)
+        await loader.prefetch(ids: ["A", "B", "C"])
+        await loader.prefetch(ids: ["D"])
+        try await Task.sleep(for: .milliseconds(300))
+        // The first queue decodes at most the photo it had started (A); C, last in it, is never decoded.
+        #expect(await loader.cachedCount <= 2)
+        let hitsBefore = await loader.cacheHitCount
+        _ = try await loader.preview(for: photos[2])
+        #expect(await loader.cacheHitCount == hitsBefore)
+        _ = try await loader.preview(for: photos[3])
+        #expect(await loader.cacheHitCount == hitsBefore + 1)
     }
 
     @Test func prefetchWarmsCache() async throws {

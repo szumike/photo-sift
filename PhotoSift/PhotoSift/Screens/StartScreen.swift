@@ -2,7 +2,7 @@ import PhotoSiftCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Start screen: folder drop zone, "Otwórz folder…" and the recent folders list.
+/// Start screen: folder drop zone, "Open folder…" and the recent folders list.
 /// Identifiers: `screen.start`, `start.dropZone`, `start.openFolder`, `start.recent.<index>`.
 struct StartScreen: View {
     @Environment(AppModel.self) private var model
@@ -23,16 +23,20 @@ struct StartScreen: View {
             Image(systemName: "folder.fill")
                 .font(.system(size: 56))
                 .foregroundStyle(Color(red: 0x5a / 255, green: 0xa2 / 255, blue: 0xf5 / 255))
-            Text(isTargeted ? "Upuść folder tutaj" : "Przeciągnij tu folder ze zdjęciami")
+            Text(isTargeted
+                ? tr("Drop the folder here", "Upuść folder tutaj")
+                : tr("Drag a folder of photos here", "Przeciągnij tu folder ze zdjęciami"))
                 .font(.system(size: 20, weight: .semibold))
-            Text("Pliki JPG i ARW o tej samej nazwie pokażę jako jedno zdjęcie.")
+            Text(tr(
+                "JPG and ARW files with the same name are shown as one photo.",
+                "Pliki JPG i ARW o tej samej nazwie pokażę jako jedno zdjęcie."))
                 .font(.system(size: 13))
                 .foregroundStyle(Palette.secondaryText)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 420)
             Button { model.chooseFolder() } label: {
                 HStack(spacing: 8) {
-                    Text("Otwórz folder…")
+                    Text(tr("Open folder…", "Otwórz folder…"))
                     Text("⌘O")
                         .font(.system(size: 11, weight: .medium))
                         .padding(.horizontal, 6).padding(.vertical, 1)
@@ -75,7 +79,7 @@ struct StartScreen: View {
         let folders = model.recentFoldersStore.folders()
         if !folders.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                Text("OSTATNIE FOLDERY")
+                Text(tr("RECENT FOLDERS", "OSTATNIE FOLDERY"))
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Palette.secondaryText)
                     .padding(.leading, 12)
@@ -107,7 +111,7 @@ private struct RecentRow: View {
                     .foregroundStyle(Color(red: 0x4f / 255, green: 0x95 / 255, blue: 0xec / 255))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(folder.name).font(.system(size: 13, weight: .semibold))
-                    Text("\(folder.path) · \(PolishPlural.photos(folder.photoCount))")
+                    Text("\(folder.path) · \(L10n.photos(folder.photoCount))")
                         .font(.system(size: 12))
                         .foregroundStyle(Palette.secondaryText)
                         .lineLimit(1)
@@ -129,7 +133,7 @@ private struct RecentRow: View {
 
     static func dateText(_ date: Date) -> String {
         let formatter = RelativeDateTimeFormatter()
-        formatter.locale = Locale(identifier: "pl_PL")
+        formatter.locale = Locale(identifier: L10n.language == .pl ? "pl_PL" : "en_US")
         formatter.unitsStyle = .short
         return formatter.localizedString(for: date, relativeTo: Date())
     }

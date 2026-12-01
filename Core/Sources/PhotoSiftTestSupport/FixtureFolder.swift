@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import PhotoSiftCore
 import UniformTypeIdentifiers
 
 /// Generates a session folder in a temporary directory for tests.
@@ -65,7 +66,7 @@ public struct FixtureFolder: Sendable {
         for name in spec.jpegOnly { try write(name, extension: "JPG", in: root) }
         for name in spec.rawOnly { try write(name, extension: "ARW", in: root) }
 
-        for (folder, names) in [("Ciemnia", spec.darkroom), ("Album", spec.album)] where !names.isEmpty {
+        for (folder, names) in [(FolderNames.standard.darkroom, spec.darkroom), (FolderNames.standard.album, spec.album)] where !names.isEmpty {
             let directory = root.appendingPathComponent(folder, isDirectory: true)
             try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
             for name in names { try write(name, extension: "JPG", in: directory) }

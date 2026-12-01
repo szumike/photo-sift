@@ -14,6 +14,13 @@ Photo Sift służy do szybkiej selekcji zdjęć z Sony A7 III (JPEG + ARW) na Ma
 7. Klikam **Eksportuj**: oznaczone do usunięcia trafiają do Kosza, a pozostawione zdjęcia do `Album/`.
 8. Na folderze `Ciemnia/` uruchamiam Lightrooma i eksportuję z niego gotowe zdjęcia do `Album/`, z oryginalnymi nazwami plików.
 
+## Język i nazwy folderów
+
+- Interfejs jest po angielsku (domyślnie) albo po polsku. Język wybiera się w Ustawieniach (⌘,) i zmienia się od razu, bez ponownego uruchamiania. Dokumentacja zostaje po polsku i używa polskich nazw z interfejsu.
+- Nazwy podfolderów Ciemni i Albumu ustawia się w Ustawieniach. Domyślnie `Darkroom/` i `Album/`. Instalacje sprzed wersji 0.10.0 dostają `Ciemnia/`, żeby wcześniejsze sesje dalej się zgadzały. W tym dokumencie `Ciemnia/` i `Album/` oznaczają foldery o nazwach z Ustawień.
+- Nazwy nie mogą być puste, nie mogą być takie same, zawierać „/” ani „:” ani zaczynać się kropką. Zmiana działa po Return albo po zamknięciu Ustawień: otwarty folder jest wczytywany ponownie, na tym samym zdjęciu. Istniejące podfoldery nie zmieniają nazwy.
+- Nazwa folderu jest taka sama w obu językach: zmiana języka nie zmienia folderów.
+
 ## Para JPEG + ARW to jedno zdjęcie
 
 Pliki o tej samej nazwie bazowej (`DSC01234.JPG` i `DSC01234.ARW`) aplikacja pokazuje jako jedną pozycję.
@@ -31,11 +38,17 @@ Pliki o tej samej nazwie bazowej (`DSC01234.JPG` i `DSC01234.ARW`) aplikacja pok
 - **Podgląd RAW:** przytrzymanie B pokazuje prawdziwe wywołanie pliku ARW (bez edycji Photo Sift), do porównania z JPEG-iem. Zdjęcie bez RAW-a pokazuje „Brak RAW”.
 - **Pamiętanie pozycji:** po ponownym otwarciu folderu wracam do zdjęcia, na którym skończyłem.
 - **Filtry:** wszystkie, Ciemnia, edytowane, do usunięcia.
-- **Siatka wszystkich zdjęć:** widok miniatur całego folderu. G przełącza siatkę ↔ pojedyncze zdjęcie, a Enter lub dwuklik otwiera zdjęcie z siatki. W siatce ⌫, X i C działają na wszystkie zaznaczone zdjęcia.
-- **Tryb F (tylko zdjęcie):** F pokazuje samo bieżące zdjęcie na czarnym tle, bez paska narzędzi, paska miniatur i panelu bocznego, a okno przechodzi na pełny ekran. ← / → przechodzą do następnego / poprzedniego zdjęcia. Działają też ⌫, X, C, Z, M, B. Edycja (E, R) i siatka (G) są wyłączone. F lub Esc wraca do zwykłego widoku i wychodzi z pełnego ekranu, jeśli to tryb F go włączył. Włączony z siatki przechodzi do widoku pojedynczego.
+- **Siatka wszystkich zdjęć:** widok miniatur całego folderu. G przełącza siatkę ↔ pojedyncze zdjęcie, a Enter lub dwuklik otwiera zdjęcie z siatki. W siatce ⌫, X i P działają na wszystkie zaznaczone zdjęcia.
+- **Tryb F (tylko zdjęcie):** F pokazuje samo bieżące zdjęcie na czarnym tle, bez paska narzędzi, paska miniatur i panelu bocznego, a okno przechodzi na pełny ekran. ← / → przechodzą do następnego / poprzedniego zdjęcia. Działają też ⌫, X, P, C, Z, M, B. Edycja (D, R) i siatka (G) są wyłączone. F lub Esc wraca do zwykłego widoku i wychodzi z pełnego ekranu, jeśli to tryb F go włączył. Włączony z siatki przechodzi do widoku pojedynczego.
+- **Porównanie (C albo przycisk na pasku obok Ciemni):** C pokazuje bieżące zdjęcie (po lewej) obok następnego (po prawej). Z siatki przechodzi do widoku pojedynczego. C lub Esc wraca do jednego zdjęcia.
+  - Lewe zdjęcie jest aktywne: ma niebieską etykietę „Aktywne” w lewym górnym rogu, przed odznakami. ⌫, X, P, ⌘Z i ⇧⌘C / ⇧⌘V działają na nie, a panel boczny (dane, histogram) pokazuje jego dane. Każde z dwóch zdjęć ma własne odznaki.
+  - ← / → przesuwają parę o jedno zdjęcie: (1, 2) → (2, 3). → nic nie robi, gdy prawe zdjęcie jest ostatnie. Po ⌫ na lewym miejsce zajmuje kolejna para.
+  - Zoom (Z albo przytrzymanie myszy na którymkolwiek zdjęciu) powiększa oba zdjęcia w tym samym punkcie, liczonym względem kadru. Powiększenie pojawia się na obu naraz, gdy oba są gotowe. M i B działają na oba naraz.
+  - D lub R kończy porównanie i otwiera edycję lewego zdjęcia. G przechodzi do siatki i kończy porównanie. C w siatce lub w trakcie edycji przechodzi do przeglądania pojedynczego zdjęcia i włącza porównanie.
+  - Porównanie działa też w trybie F, na czarnym tle. Gdy bieżące zdjęcie jest ostatnie, prawa strona pokazuje „Brak następnego zdjęcia”.
 - **Pełny ekran okna:** ⌃⌘F przełącza okno na pełny ekran i z powrotem, bez zmiany widoku.
 - **Zaznaczanie wielu zdjęć tylko w siatce.** Pasek miniatur w widoku pojedynczym zawsze wskazuje jedno zdjęcie.
-- **Obsługa klawiaturą:** wszystkie decyzje bez myszy. Po usunięciu (⌫) aplikacja przechodzi do następnego zdjęcia. Oznaczenie do usunięcia (X) i Ciemni (C) zostaje na bieżącym zdjęciu.
+- **Obsługa klawiaturą:** wszystkie decyzje bez myszy. Po usunięciu (⌫) aplikacja przechodzi do następnego zdjęcia. Oznaczenie do usunięcia (X) i Ciemni (P) zostaje na bieżącym zdjęciu.
 - **Koniec folderu:** → na ostatnim zdjęciu nic nie robi. Nie ma ekranu podsumowania.
 
 ## Skróty klawiszowe
@@ -44,19 +57,20 @@ Pliki o tej samej nazwie bazowej (`DSC01234.JPG` i `DSC01234.ARW`) aplikacja pok
 | --- | --- |
 | Następne / poprzednie zdjęcie | → / ← |
 | Siatka ↔ pojedyncze zdjęcie | G |
+| Porównaj z następnym zdjęciem | C (wyjście: C / Esc) |
 | Tylko zdjęcie, pełny ekran (tryb F) | F (wyjście: F / Esc) |
 | Pełny ekran okna | ⌃⌘F |
 | Otwórz zdjęcie z siatki | Enter / dwuklik |
 | Usuń od razu do Kosza | ⌫ |
 | Do usunięcia przy eksporcie (przełącz) | X |
-| Ciemnia (przełącz) | C |
+| Ciemnia (przełącz) | P |
 | Zoom (poziom z Ustawień) | przytrzymaj Z |
 | Przy zoomie: przybliż / oddal o stopień | = / - |
 | Przed/po | przytrzymaj M |
 | Podgląd RAW | przytrzymaj B |
-| Edycja: światło | E |
+| Edycja: światło | D |
 | Edycja: kadr i prostowanie | R |
-| Powrót z edycji do przeglądania | D (w narzędziu Kadr także Enter) |
+| Powrót z edycji do przeglądania | D / Esc (w narzędziu Kadr także Enter) |
 | Kopiuj / wklej ustawienia światła i koloru | ⇧⌘C / ⇧⌘V |
 | Resetuj edycję | ⇧⌘R |
 | Cofnij / ponów edycję | ⌘Z / ⇧⌘Z |
@@ -70,7 +84,7 @@ Pliki o tej samej nazwie bazowej (`DSC01234.JPG` i `DSC01234.ARW`) aplikacja pok
 
 Zmiana orientacji kadru nie ma skrótu, tylko przycisk.
 
-Przytrzymanie ⌫, X lub C nie powtarza akcji: jedno naciśnięcie to jedna decyzja.
+Przytrzymanie ⌫, X lub P nie powtarza akcji: jedno naciśnięcie to jedna decyzja.
 
 ## Usuwanie działa od razu
 
@@ -80,7 +94,7 @@ Usunięcie natychmiast przenosi do Kosza cały komplet: JPEG, ARW i XMP. Nie dot
 
 - X (lub przycisk **Do usunięcia**) przełącza oznaczenie na bieżącym zdjęciu albo zaznaczonych w siatce. Zdjęcie zostaje na miejscu, z czerwoną odznaką „Do usunięcia”. Ponowne X zdejmuje oznaczenie.
 - Oznaczenie jest zapisane w XMP, więc przetrwa zamknięcie folderu.
-- Zdjęcie ma jedną decyzję naraz: X zdejmuje oznaczenie Ciemni, a C zdejmuje oznaczenie do usunięcia. Dotyczy to też zdjęć już wysłanych do Ciemni i zdjęć bez RAW-a: X chowa ich odznakę Ciemni, a C zdejmuje oznaczenie do usunięcia nawet wtedy, gdy samej Ciemni nie da się włączyć.
+- Zdjęcie ma jedną decyzję naraz: X zdejmuje oznaczenie Ciemni, a P zdejmuje oznaczenie do usunięcia. Dotyczy to też zdjęć już wysłanych do Ciemni i zdjęć bez RAW-a: X chowa ich odznakę Ciemni, a P zdejmuje oznaczenie do usunięcia nawet wtedy, gdy samej Ciemni nie da się włączyć.
 - Oznaczonych nie liczy się do eksportu. **Eksportuj** jest dostępne także wtedy, gdy są tylko zdjęcia do usunięcia.
 - Po kliknięciu „Eksportuj” w arkuszu najpierw cały komplet (JPEG, ARW, XMP) oznaczonych zdjęć trafia do Kosza, a potem zapisywany jest `Album/`. Zatrzymanie eksportu nie cofa usunięcia.
 - Kopia w `Album/` z wcześniejszego eksportu zostaje, jak przy ⌫.
@@ -138,7 +152,7 @@ Usunięcie natychmiast przenosi do Kosza cały komplet: JPEG, ARW i XMP. Nie dot
 - **Cel „Do Ciemni” wybiera się w Ustawieniach (⌘,):**
   - **Folder `Ciemnia/`** (domyślnie): ARW i jego XMP są przenoszone do podfolderu `Ciemnia/`, jak opisano niżej.
   - **Zdjęcia (Photos):** do aplikacji Zdjęcia trafia **tylko plik RAW**, do albumu o nazwie folderu sesji. Jeśli taki album już istnieje, zdjęcia są do niego dodawane. Pliki w folderze sesji zostają bez zmian. Aplikacja zapamiętuje w XMP pary, że zdjęcie wysłano (identyfikator zdjęcia w bibliotece), żeby nie dodać go drugi raz. Takie zdjęcie jest traktowane jak wysłane do Ciemni: edycja zablokowana, pomijane w eksporcie.
-  - Jeśli usunę takie zdjęcie w aplikacji Zdjęcia, naciśnięcie C na nim w Photo Sift zdejmuje znacznik wysłania (zdjęcie jest znów oznaczone jako Ciemnia) i można je wysłać ponownie. Bez C „Do Ciemni” go nie wyśle, bo licznik i arkusz pokazują dokładnie to, co zostanie wysłane.
+  - Jeśli usunę takie zdjęcie w aplikacji Zdjęcia, naciśnięcie P na nim w Photo Sift zdejmuje znacznik wysłania (zdjęcie jest znów oznaczone jako Ciemnia) i można je wysłać ponownie. Bez P „Do Ciemni” go nie wyśle, bo licznik i arkusz pokazują dokładnie to, co zostanie wysłane.
   - Jeśli pojedynczego pliku nie da się dodać, pozostałe zostają dodane, a komunikat podaje nazwę i powód błędu.
 - Zdjęcia bez pliku RAW (sam JPEG) nie da się oznaczyć jako Ciemnia. Aplikacja pokazuje komunikat „Brak pliku RAW — nie można wysłać do Ciemni”.
 - Przycisk **Do Ciemni** przenosi oznaczone `DSC01234.ARW` razem z ich `DSC01234.xmp` do podfolderu `Ciemnia/`.
@@ -190,10 +204,6 @@ Para JPEG + ARW ma wspólny plik `DSC01234.xmp`, a Lightroom czyta go jako plik 
 - Nagłówek siatki („4 zdjęcia”, „4 zaznaczone”) bez linii pod spodem.
 - Pasek miniatur pod zdjęciem można schować i pokazać przyciskiem na samym pasku. Aplikacja pamięta ten wybór między uruchomieniami.
 - Miniatury w pasku pod zdjęciem wypełniają kafel (bez czarnych pasów), a zdjęcia pionowe mają pionowy kafel.
-
-## Na później
-
-- Porównanie dwóch zdjęć obok siebie z synchronizowanym zoomem.
 
 ## Odrzucone
 

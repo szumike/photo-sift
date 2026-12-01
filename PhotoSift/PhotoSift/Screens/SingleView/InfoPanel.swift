@@ -7,20 +7,20 @@ extension Color {
 }
 
 extension ExportStatus {
-    /// Polish name of the Album state, as in the prototype.
+    /// Name of the Album state, in the interface language.
     var label: String {
         switch self {
-        case .current: "Aktualne"
-        case .changed: "Zmienione"
-        case .notExported: "Nie wyeksportowane"
-        case .skipped(.deletion): "Do usunięcia przy eksporcie"
-        case .skipped: "Pomijane"
-        case .conflict: "Inny plik o tej nazwie"
+        case .current: tr("Up to date", "Aktualne")
+        case .changed: tr("Changed", "Zmienione")
+        case .notExported: tr("Not exported", "Nie wyeksportowane")
+        case .skipped(.deletion): tr("Marked for deletion on export", "Do usunięcia przy eksporcie")
+        case .skipped: tr("Skipped", "Pomijane")
+        case .conflict: tr("Another file with this name", "Inny plik o tej nazwie")
         }
     }
 }
 
-/// The side panel: file, metadata and the "Stan" section; in edit mode `EditPanel` replaces "Stan".
+/// The side panel: file, metadata and the status section; in edit mode `EditPanel` replaces it.
 /// Identifiers: `info.fileName`, `info.type`, `info.camera`, `info.lens`, `info.iso`, `info.aperture`,
 /// `info.exposureTime`, `info.focalLength`, `info.date`, `info.state.deletion|darkroom|edit|album`, `info.rawOnlyNote`.
 struct InfoPanel: View {
@@ -53,7 +53,7 @@ struct InfoPanel: View {
                         }
                     } else {
                         card(fillsHeight: true) {
-                            Text("Brak wybranego zdjęcia.")
+                            Text(tr("No photo selected.", "Brak wybranego zdjęcia."))
                                 .font(.system(size: 13))
                                 .foregroundStyle(Palette.secondaryText)
                         }
@@ -93,19 +93,19 @@ struct InfoPanel: View {
                     .accessibilityIdentifier("info.type")
             }
             VStack(alignment: .leading, spacing: 12) {
-                line("camera", metadata?.camera, help: "Aparat", id: "info.camera")
-                line("camera.aperture", metadata?.lens, help: "Obiektyw", id: "info.lens")
+                line("camera", metadata?.camera, help: tr("Camera", "Aparat"), id: "info.camera")
+                line("camera.aperture", metadata?.lens, help: tr("Lens", "Obiektyw"), id: "info.lens")
                 Grid(horizontalSpacing: 8, verticalSpacing: 8) {
                     GridRow {
-                        cell("circle.lefthalf.filled", metadata?.formattedISO, help: "Czułość ISO", id: "info.iso")
-                        cell("f.cursive", metadata?.formattedAperture, help: "Przysłona", id: "info.aperture")
+                        cell("circle.lefthalf.filled", metadata?.formattedISO, help: tr("ISO", "Czułość ISO"), id: "info.iso")
+                        cell("f.cursive", metadata?.formattedAperture, help: tr("Aperture", "Przysłona"), id: "info.aperture")
                     }
                     GridRow {
-                        cell("timer", metadata?.formattedExposureTime, help: "Czas naświetlania", id: "info.exposureTime")
-                        cell("arrow.left.and.right", metadata?.formattedFocalLength, help: "Ogniskowa", id: "info.focalLength")
+                        cell("timer", metadata?.formattedExposureTime, help: tr("Shutter speed", "Czas naświetlania"), id: "info.exposureTime")
+                        cell("arrow.left.and.right", metadata?.formattedFocalLength, help: tr("Focal length", "Ogniskowa"), id: "info.focalLength")
                     }
                 }
-                line("calendar", metadata?.formattedDate, help: "Data wykonania", id: "info.date")
+                line("calendar", metadata.flatMap(Self.formattedDate), help: tr("Date taken", "Data wykonania"), id: "info.date")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -114,28 +114,38 @@ struct InfoPanel: View {
     private func stateSection(_ item: PhotoItem) -> some View {
         let marked = session.isMarked(item) || session.isSent(item)
         let edit = editText(item)
+        let darkroomFolder = session.folderNames.darkroom
         return VStack(alignment: .leading, spacing: 10) {
-            Text("Stan")
+            Text(tr("Status", "Stan"))
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Palette.secondaryText)
             if session.isMarkedForDeletion(item) {
-                stateRow("xmark.bin.fill", "Usuwanie", "Przy eksporcie", color: Palette.red, id: "info.state.deletion")
+                stateRow("xmark.bin.fill", tr("Deletion", "Usuwanie"), tr("On export", "Przy eksporcie"), color: Palette.red, id: "info.state.deletion")
             }
             stateRow(
-                "moon.fill", "Ciemnia",
-                marked ? (session.isSent(item) ? (session.isInPhotos(item) ? "RAW w Zdjęciach" : "RAW w Ciemnia/") : "Oznaczone") : "Nie",
+                "moon.fill", tr("Darkroom", "Ciemnia"),
+                marked
+                    ? (session.isSent(item)
+                        ? (session.isInPhotos(item)
+                            ? tr("RAW in Photos", "RAW w Zdjęciach")
+                            : tr("RAW in \(darkroomFolder)/", "RAW w \(darkroomFolder)/"))
+                        : tr("Marked", "Oznaczone"))
+                    : tr("No", "Nie"),
                 color: marked ? Palette.amber : Palette.secondaryText, id: "info.state.darkroom"
             )
             stateRow(
-                "slider.horizontal.3", "Edycja", edit ?? "Brak",
+                "slider.horizontal.3", tr("Edit", "Edycja"), edit ?? tr("None", "Brak"),
                 color: edit == nil ? Palette.secondaryText : Palette.edited, id: "info.state.edit"
             )
             stateRow(
-                "folder", "Album/", albumStatus?.label ?? "–",
+                "folder", "\(session.folderNames.album)/", albumStatus?.label ?? "–",
                 color: albumColor, id: "info.state.album"
             )
             if item.isRawOnly {
-                Text("Brak JPEG-a. Podgląd z miniatury w ARW. Edycja i eksport niedostępne.")
+                Text(tr(
+                    "No JPEG. Preview from the ARW thumbnail. Editing and export unavailable.",
+                    "Brak JPEG-a. Podgląd z miniatury w ARW. Edycja i eksport niedostępne."
+                ))
                     .font(.system(size: 12))
                     .foregroundStyle(.white.opacity(0.8))
                     .padding(.horizontal, 12)
@@ -214,23 +224,29 @@ struct InfoPanel: View {
     }
 
     private func typeText(_ item: PhotoItem) -> String {
-        if item.isRawOnly { return "tylko ARW" }
-        return item.rawURL == nil ? "tylko JPG" : "JPG + ARW"
+        if item.isRawOnly { return tr("ARW only", "tylko ARW") }
+        return item.rawURL == nil ? tr("JPG only", "tylko JPG") : "JPG + ARW"
     }
 
-    /// "kadr, prost., BB" for the edits the photo has; nil without an edit.
+    /// Capture date and time in the interface language's format.
+    private static func formattedDate(_ metadata: PhotoMetadata) -> String? {
+        let locale = Locale(identifier: L10n.language == .pl ? "pl_PL" : "en_US")
+        return metadata.captureDate.map { $0.formatted(.dateTime.day().month().year().hour().minute().locale(locale)) }
+    }
+
+    /// "crop, straighten, WB" ("kadr, prost., BB") for the edits the photo has; nil without an edit.
     private func editText(_ item: PhotoItem) -> String? {
         guard let edit = session.state(of: item.id).edit else { return nil }
         var parts: [String] = []
-        if edit.crop.width < 0.999 || edit.crop.height < 0.999 { parts.append("kadr") }
-        if abs(edit.angle) > 0.05 { parts.append("prost.") }
-        if edit.temperature != 0 || edit.tint != 0 { parts.append("BB") }
-        if edit.exposure != 0 { parts.append("ekspozycja") }
-        if edit.contrast != 0 { parts.append("kontrast") }
+        if edit.crop.width < 0.999 || edit.crop.height < 0.999 { parts.append(tr("crop", "kadr")) }
+        if abs(edit.angle) > 0.05 { parts.append(tr("straighten", "prost.")) }
+        if edit.temperature != 0 || edit.tint != 0 { parts.append(tr("WB", "BB")) }
+        if edit.exposure != 0 { parts.append(tr("exposure", "ekspozycja")) }
+        if edit.contrast != 0 { parts.append(tr("contrast", "kontrast")) }
         if edit.vibrance != 0 { parts.append("vibrance") }
         if edit.clarity != 0 { parts.append("clarity") }
-        if !edit.curves.isIdentity { parts.append("krzywa") }
-        if edit.highlights != 0 || edit.shadows != 0 { parts.append("światła/cienie") }
+        if !edit.curves.isIdentity { parts.append(tr("curve", "krzywa")) }
+        if edit.highlights != 0 || edit.shadows != 0 { parts.append(tr("highlights/shadows", "światła/cienie")) }
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 }

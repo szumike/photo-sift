@@ -125,7 +125,7 @@ struct CropOverlay: View {
             )
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
-            .accessibilityLabel("Uchwyt kadru")
+            .accessibilityLabel(tr("Crop handle", "Uchwyt kadru"))
             .accessibilityIdentifier("crop.handle.\(handle.rawValue)")
     }
 
@@ -159,7 +159,7 @@ struct CropOverlay: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel("Krawędź kadru")
+        .accessibilityLabel(tr("Crop edge", "Krawędź kadru"))
         .accessibilityIdentifier("crop.edge.\(edge.rawValue)")
     }
 

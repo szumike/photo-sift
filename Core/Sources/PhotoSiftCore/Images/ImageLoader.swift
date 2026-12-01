@@ -27,12 +27,15 @@ public actor ImageLoader {
     public static let defaultPreviewMaxPixelSize = 2560
 
     private let previewMaxPixelSize: Int
-    private let cacheLimit: Int
+    private let cacheByteLimit: Int
     private let thumbnailCacheLimit: Int
     private var items: [String: PhotoItem] = [:]
     private var cache: [Key: CGImage] = [:]
     private var recency: [Key] = []
-    private var prefetchTasks: [Task<Void, Never>] = []
+    /// The one prefetch queue: decodes its photos one after another; a new `prefetch(ids:)` cancels it.
+    private var prefetchTask: Task<Void, Never>?
+    /// Decodes in progress, so two requests for the same image share one decode.
+    private var inFlight: [Key: Task<CGImage, Error>] = [:]
     private var rawCache: [String: CGImage] = [:]
     private var rawRecency: [String] = []
     private let rawCacheLimit = 4
@@ -42,17 +45,25 @@ public actor ImageLoader {
     public private(set) var cacheHitCount = 0
     /// Number of images currently cached.
     public var cachedCount: Int { cache.count }
+    /// Memory held by cached previews and full-resolution decodes (thumbnails not counted).
+    public var cachedBytes: Int {
+        cache.reduce(0) { total, entry in entry.key.kind == .thumbnail ? total : total + Self.byteCount(entry.value) }
+    }
+
+    /// 1 GiB: about 60 previews or 10 full-resolution 24 MP decodes.
+    public static let defaultCacheByteLimit = 1 << 30
 
     /// - Parameters:
-    ///   - cacheLimit: images kept for previews and full-resolution decodes (large, so few).
+    ///   - cacheByteLimit: memory kept for previews and full-resolution decodes together; the least recently used
+    ///     go first. Decoded pixels take 4 bytes each (a 24 MP photo is about 96 MB, a 2560 px preview about 17 MB).
     ///   - thumbnailCacheLimit: thumbnails kept; counted separately so grid scrolling cannot evict previews.
     public init(
         previewMaxPixelSize: Int = ImageLoader.defaultPreviewMaxPixelSize,
-        cacheLimit: Int = 64,
+        cacheByteLimit: Int = ImageLoader.defaultCacheByteLimit,
         thumbnailCacheLimit: Int = 1024
     ) {
         self.previewMaxPixelSize = previewMaxPixelSize
-        self.cacheLimit = max(1, cacheLimit)
+        self.cacheByteLimit = max(1, cacheByteLimit)
         self.thumbnailCacheLimit = max(1, thumbnailCacheLimit)
     }
 
@@ -62,18 +73,18 @@ public actor ImageLoader {
         for key in cache.keys where items[key.id] == nil { remove(key) }
     }
 
-    public func thumbnail(for item: PhotoItem) throws -> CGImage {
-        try image(for: item, kind: .thumbnail)
+    public func thumbnail(for item: PhotoItem) async throws -> CGImage {
+        try await image(for: item, kind: .thumbnail)
     }
 
     /// Screen-sized preview. For a RAW-only photo it comes from the thumbnail embedded in the ARW.
-    public func preview(for item: PhotoItem) throws -> CGImage {
-        try image(for: item, kind: .preview)
+    public func preview(for item: PhotoItem) async throws -> CGImage {
+        try await image(for: item, kind: .preview)
     }
 
     /// Full resolution (for 100% zoom). A RAW-only photo is limited to its embedded preview.
-    public func fullResolution(for item: PhotoItem) throws -> CGImage {
-        try image(for: item, kind: .full)
+    public func fullResolution(for item: PhotoItem) async throws -> CGImage {
+        try await image(for: item, kind: .full)
     }
 
     /// A real RAW decode (`CIRAWFilter`, as-shot settings, no Photo Sift edit) scaled so its longest side is at most
@@ -95,48 +106,66 @@ public actor ImageLoader {
         return decoded
     }
 
-    /// Warms the preview cache for the given photos in the background. Unknown ids are ignored.
-    /// Tasks of a previous call that have not decoded yet are cancelled.
+    /// Warms the preview cache in the background, one photo at a time in the given order (unknown ids are ignored).
+    /// A new call cancels the previous queue: photos it has not started are skipped, so fast browsing does not
+    /// pile up decodes. Photos on screen (`preview`, `fullResolution`) never wait for this queue; a photo the queue
+    /// is decoding right now is shared, not decoded twice.
     public func prefetch(ids: [String]) {
-        for task in prefetchTasks { task.cancel() }
-        prefetchTasks.removeAll()
-        for id in ids {
-            guard let item = items[id] else { continue }
-            prefetchTasks.append(Task { [weak self] in
-                await self?.prefetchPreview(item)
-            })
+        prefetchTask?.cancel()
+        let queue = ids.compactMap { items[$0] }
+        prefetchTask = Task(priority: .utility) { [weak self] in
+            for item in queue {
+                guard !Task.isCancelled, let self else { return }
+                _ = try? await self.preview(for: item)
+            }
         }
-    }
-
-    private func prefetchPreview(_ item: PhotoItem) {
-        guard !Task.isCancelled else { return }
-        _ = try? preview(for: item)
     }
 
     // MARK: - Private
 
-    private func image(for item: PhotoItem, kind: Kind) throws -> CGImage {
+    /// Decodes off the actor, so several images (e.g. both photos of the comparison) decode in parallel.
+    private func image(for item: PhotoItem, kind: Kind) async throws -> CGImage {
         let key = Key(id: item.id, kind: kind)
         if let cached = cache[key] {
             cacheHitCount += 1
             touch(key)
             return cached
         }
-        let decoded = try Self.decode(item, kind: kind, previewMaxPixelSize: previewMaxPixelSize)
+        if let pending = inFlight[key] { return try await pending.value }
+        let previewMaxPixelSize = previewMaxPixelSize
+        let task = Task { try await Self.decodeOffActor(item, kind: kind, previewMaxPixelSize: previewMaxPixelSize) }
+        inFlight[key] = task
+        defer { inFlight[key] = nil }
+        let decoded = try await task.value
         cache[key] = decoded
         touch(key)
         evict(thumbnails: kind == .thumbnail)
         return decoded
     }
 
-    /// Evicts least recently used images of one class (thumbnails, or previews and full-resolution) over its limit.
+    @concurrent nonisolated private static func decodeOffActor(
+        _ item: PhotoItem, kind: Kind, previewMaxPixelSize: Int
+    ) async throws -> CGImage {
+        try decode(item, kind: kind, previewMaxPixelSize: previewMaxPixelSize)
+    }
+
+    /// Evicts least recently used images of one class: thumbnails over their count, or previews and
+    /// full-resolution decodes over the byte limit. The newest image always stays, even when larger than the limit.
     private func evict(thumbnails: Bool) {
-        let limit = thumbnails ? thumbnailCacheLimit : cacheLimit
         var candidates = recency.filter { ($0.kind == .thumbnail) == thumbnails }
-        while candidates.count > limit {
-            remove(candidates.removeFirst())
+        if thumbnails {
+            while candidates.count > thumbnailCacheLimit { remove(candidates.removeFirst()) }
+            return
+        }
+        var total = candidates.reduce(0) { $0 + (cache[$1].map(Self.byteCount) ?? 0) }
+        while total > cacheByteLimit, candidates.count > 1 {
+            let oldest = candidates.removeFirst()
+            total -= cache[oldest].map(Self.byteCount) ?? 0
+            remove(oldest)
         }
     }
+
+    private static func byteCount(_ image: CGImage) -> Int { image.bytesPerRow * image.height }
 
     private func touch(_ key: Key) {
         recency.removeAll { $0 == key }

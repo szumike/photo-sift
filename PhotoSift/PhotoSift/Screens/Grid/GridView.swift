@@ -42,7 +42,7 @@ struct GridView: View {
             Spacer()
             if session.selection.count > 1 {
                 HStack(spacing: 4) {
-                    Text("\(session.selection.count) \(PolishPlural.form(session.selection.count, one: "zaznaczone", few: "zaznaczone", many: "zaznaczonych"))")
+                    Text("\(session.selection.count) \(L10n.plural(session.selection.count, en: "selected", "selected", pl: "zaznaczone", "zaznaczone", "zaznaczonych"))")
                         .accessibilityIdentifier("grid.selectionCount")
                     Button { session.clearSelection() } label: {
                         Image(systemName: "xmark")
@@ -51,8 +51,8 @@ struct GridView: View {
                             .background(Color(red: 140 / 255, green: 196 / 255, blue: 1, opacity: 0.22), in: Circle())
                     }
                     .buttonStyle(.plain)
-                    .help("Odznacz (esc)")
-                    .accessibilityLabel("Odznacz")
+                    .help(tr("Deselect (esc)", "Odznacz (esc)"))
+                    .accessibilityLabel(tr("Deselect", "Odznacz"))
                     .accessibilityIdentifier("grid.clearSelection")
                 }
                 .font(.system(size: 12.5, weight: .semibold).monospacedDigit())
@@ -69,12 +69,12 @@ struct GridView: View {
 
     private var infoText: String {
         let count = session.visiblePhotos.count
-        var text = PolishPlural.photos(count)
+        var text = L10n.photos(count)
         switch session.filter {
         case .all: break
-        case .darkroom: text += " · filtr: Ciemnia"
-        case .edited: text += " · filtr: Edytowane"
-        case .deletion: text += " · filtr: Do usunięcia"
+        case .darkroom: text += tr(" · filter: Darkroom", " · filtr: Ciemnia")
+        case .edited: text += tr(" · filter: Edited", " · filtr: Edytowane")
+        case .deletion: text += tr(" · filter: Marked for deletion", " · filtr: Do usunięcia")
         }
         return text
     }
@@ -102,7 +102,9 @@ struct GridView: View {
                     }
                     .padding(Self.padding)
                     if visible.isEmpty && !session.photos.isEmpty {
-                        Text(session.filter == .darkroom ? "Brak zdjęć w Ciemni" : "Brak edytowanych zdjęć")
+                        Text(session.filter == .darkroom
+                            ? tr("No photos in Darkroom", "Brak zdjęć w Ciemni")
+                            : tr("No edited photos", "Brak edytowanych zdjęć"))
                             .foregroundStyle(Color(red: 235 / 255, green: 235 / 255, blue: 245 / 255, opacity: 0.66))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 40)

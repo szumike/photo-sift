@@ -112,7 +112,6 @@ final class OwnershipCache: @unchecked Sendable {
 /// Exports kept photos to `<session>/Album/`. Only adds and updates: nothing in Album/ is ever deleted,
 /// and foreign files (conflicts) are never touched.
 public struct AlbumExporter: Sendable {
-    public static let albumFolderName = "Album"
     public static let markerPath = "photosift:editFingerprint"
     static let namespaceURI = "http://ns.photosift.app/1.0/"
     static let namespacePrefix = "photosift"
@@ -123,15 +122,18 @@ public struct AlbumExporter: Sendable {
     }
 
     public let sessionFolder: URL
+    /// The Album subfolder (Settings).
+    public let albumFolderName: String
     let cache = OwnershipCache()
 
     /// Copies share the ownership cache, so keep one exporter per session to benefit from it.
-    public init(sessionFolder: URL) {
+    public init(sessionFolder: URL, albumFolderName: String = FolderNames.standard.album) {
         self.sessionFolder = sessionFolder
+        self.albumFolderName = albumFolderName
     }
 
     private var albumURL: URL {
-        sessionFolder.appendingPathComponent(Self.albumFolderName, isDirectory: true)
+        sessionFolder.appendingPathComponent(albumFolderName, isDirectory: true)
     }
 
     /// Computes the status of every item against the real contents of Album/.

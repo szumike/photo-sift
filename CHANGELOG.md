@@ -9,6 +9,22 @@ All notable changes to Photo Sift. The format follows [Keep a Changelog](https:/
 
 The version lives in `MARKETING_VERSION` in `PhotoSift/PhotoSift.xcodeproj/project.xcproj`. The build number (`CURRENT_PROJECT_VERSION`) goes up by 1 with every release. Every release has a `vX.Y.Z` tag.
 
+## 0.10.0 - 2026-12-01
+
+### Added
+
+- Comparison (C or the toolbar button next to Darkroom): the current photo next to the following one. The left photo has a blue “Active” badge and receives ⌫ / X / P, edits and the info panel. ← / → move the pair by one, zoom (Z or mouse hold) is synchronized on both photos and appears on both at once, M and B apply to both. Works in F mode too. C or Esc ends it, D / R / G end it as well.
+
+- English interface, now the default. Settings switch between English and Polski at once, without a restart.
+- Darkroom and Album subfolder names are editable in Settings (default `Darkroom/` and `Album/`; installs from before 0.10.0 keep `Ciemnia/`).
+
+### Changed
+
+- Editing moved from E to D, as Develop in Lightroom Classic: D opens Light and, pressed again in edit mode, goes back to browsing. E does nothing now.
+- Darkroom mark moved from C to P, and C now compares, as in Lightroom Classic (P = pick, C = compare).
+- Photos on screen decode right away, in parallel, instead of waiting in one queue: both photos of the comparison load and zoom at the same time. Prefetching the neighbours stays one photo at a time (next first) and skips photos you have already browsed past.
+- The image cache is limited to 1 GB of decoded pixels instead of 64 images, so zooming into many photos no longer grows memory to several GB.
+
 ## 0.9.0 - 2026-11-30
 
 ### Changed

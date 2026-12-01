@@ -73,7 +73,7 @@ final class ToolbarUITests: XCTestCase {
 
         let darkroom = app.buttons["toolbar.sendToDarkroom"]
         XCTAssertFalse(darkroom.isEnabled)
-        app.typeKey("c", modifierFlags: [])
+        app.typeKey("p", modifierFlags: [])
         XCTAssertTrue(darkroom.waitForExistence(timeout: 2))
         XCTAssertTrue(darkroom.isEnabled)
         XCTAssertEqual(darkroom.label, "Do Ciemni (1)")

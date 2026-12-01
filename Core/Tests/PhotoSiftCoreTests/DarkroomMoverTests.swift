@@ -43,7 +43,7 @@ struct DarkroomMoverTests {
 
         let report = DarkroomMover(sessionFolder: fixture.url).send([photo])
 
-        let darkroom = fixture.url.appendingPathComponent("Ciemnia")
+        let darkroom = fixture.url.appendingPathComponent("Darkroom")
         #expect(report.moved == ["DSC00001"])
         #expect(report.conflicts.isEmpty && report.failures.isEmpty)
         #expect(exists(darkroom.appendingPathComponent("DSC00001.ARW")))
@@ -60,7 +60,7 @@ struct DarkroomMoverTests {
 
         _ = DarkroomMover(sessionFolder: fixture.url).send([photo])
 
-        let moved = fixture.url.appendingPathComponent("Ciemnia/DSC00001.xmp")
+        let moved = fixture.url.appendingPathComponent("Darkroom/DSC00001.xmp")
         #expect(!exists(photo.sidecarURL))
         let text = try String(contentsOf: moved, encoding: .utf8)
         #expect(text.contains("Rating"))
@@ -79,13 +79,13 @@ struct DarkroomMoverTests {
         let report = DarkroomMover(sessionFolder: fixture.url).send([photo])
 
         #expect(report.moved == ["DSC00002"])
-        #expect(exists(fixture.url.appendingPathComponent("Ciemnia/DSC00002.ARW")))
-        #expect(!exists(fixture.url.appendingPathComponent("Ciemnia/DSC00002.xmp")))
+        #expect(exists(fixture.url.appendingPathComponent("Darkroom/DSC00002.ARW")))
+        #expect(!exists(fixture.url.appendingPathComponent("Darkroom/DSC00002.xmp")))
     }
 
     @Test func createsDarkroomFolderWhenMissing() throws {
         let fixture = try FixtureFolder.make(.init(pairs: ["DSC00001"]))
-        let darkroom = fixture.url.appendingPathComponent("Ciemnia")
+        let darkroom = fixture.url.appendingPathComponent("Darkroom")
         #expect(!exists(darkroom))
 
         _ = DarkroomMover(sessionFolder: fixture.url).send([item("DSC00001", in: fixture.url)])
@@ -97,7 +97,7 @@ struct DarkroomMoverTests {
 
     @Test func conflictSkipsPhotoWithoutOverwriting() throws {
         let fixture = try FixtureFolder.make(.init(pairs: ["DSC00001", "DSC00002"]))
-        let darkroom = fixture.url.appendingPathComponent("Ciemnia", isDirectory: true)
+        let darkroom = fixture.url.appendingPathComponent("Darkroom", isDirectory: true)
         try fileManager.createDirectory(at: darkroom, withIntermediateDirectories: true)
         let existing = darkroom.appendingPathComponent("DSC00001.ARW")
         let marker = Data("existing".utf8)
@@ -117,7 +117,7 @@ struct DarkroomMoverTests {
 
     @Test func sidecarConflictLeavesRawInPlace() throws {
         let fixture = try FixtureFolder.make(.init(pairs: ["DSC00001"]))
-        let darkroom = fixture.url.appendingPathComponent("Ciemnia", isDirectory: true)
+        let darkroom = fixture.url.appendingPathComponent("Darkroom", isDirectory: true)
         try fileManager.createDirectory(at: darkroom, withIntermediateDirectories: true)
         let existing = darkroom.appendingPathComponent("DSC00001.xmp")
         try Data("existing".utf8).write(to: existing)
@@ -154,7 +154,7 @@ struct DarkroomMoverTests {
         #expect(report.failures.map(\.id) == ["DSC00002"])
         #expect(report.moved == ["DSC00001"])
         #expect(exists(foreign.rawURL!))
-        #expect(!exists(other.url.appendingPathComponent("Ciemnia")))
+        #expect(!exists(other.url.appendingPathComponent("Darkroom")))
     }
 
     @Test func sidecarOutsideSessionFolderIsReportedAsFailure() throws {

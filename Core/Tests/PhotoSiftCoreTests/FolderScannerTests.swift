@@ -84,7 +84,7 @@ import PhotoSiftTestSupport
     @Test func marksPhotosWithRawInDarkroom() throws {
         let folder = try make(.init(pairs: ["DSC00001"], jpegOnly: ["DSC00002", "DSC00003"]))
         defer { cleanup(folder) }
-        let darkroom = folder.url.appendingPathComponent("Ciemnia", isDirectory: true)
+        let darkroom = folder.url.appendingPathComponent("Darkroom", isDirectory: true)
         try FileManager.default.createDirectory(at: darkroom, withIntermediateDirectories: true)
         // DSC00002: RAW already moved to Ciemnia/. DSC00003: only a JPEG in Ciemnia/ (does not count).
         try Data("x".utf8).write(to: darkroom.appendingPathComponent("DSC00002.ARW"))

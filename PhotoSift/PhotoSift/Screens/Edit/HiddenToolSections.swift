@@ -23,7 +23,8 @@ private struct EditBindings {
     nonisolated static func ev(_ value: Double) -> String {
         let rounded = (value * 100).rounded() / 100
         guard rounded != 0 else { return "0 EV" }
-        return String(format: "%+.2f EV", rounded).replacingOccurrences(of: ".", with: ",")
+        let text = String(format: "%+.2f EV", rounded)
+        return L10n.language == .pl ? text.replacingOccurrences(of: ".", with: ",") : text
     }
 }
 
@@ -80,7 +81,7 @@ struct HSLSection: View {
                 .buttonStyle(.plain)
                 .disabled(!isEdited(band))
                 .opacity(isEdited(band) ? 1 : 0.4)
-                .help("Resetuj kolor: \(Self.name(band).lowercased())")
+                .help(tr("Reset color: \(Self.name(band))", "Resetuj kolor: \(Self.name(band).lowercased())"))
                 .padding(.leading, 4)
                 .accessibilityIdentifier("edit.hsl.reset")
             }
@@ -122,22 +123,22 @@ struct HSLSection: View {
 
     static func title(_ component: HSLAdjustments.Component) -> String {
         switch component {
-        case .hue: "Barwa"
-        case .saturation: "Nasycenie"
-        case .luminance: "Luminancja"
+        case .hue: tr("Hue", "Barwa")
+        case .saturation: tr("Saturation", "Nasycenie")
+        case .luminance: tr("Luminance", "Luminancja")
         }
     }
 
     static func name(_ band: HSLAdjustments.Band) -> String {
         switch band {
-        case .red: "Czerwony"
-        case .orange: "Pomarańczowy"
-        case .yellow: "Żółty"
-        case .green: "Zielony"
-        case .aqua: "Akwamaryna"
-        case .blue: "Niebieski"
-        case .purple: "Fioletowy"
-        case .magenta: "Magenta"
+        case .red: tr("Red", "Czerwony")
+        case .orange: tr("Orange", "Pomarańczowy")
+        case .yellow: tr("Yellow", "Żółty")
+        case .green: tr("Green", "Zielony")
+        case .aqua: tr("Aqua", "Akwamaryna")
+        case .blue: tr("Blue", "Niebieski")
+        case .purple: tr("Purple", "Fioletowy")
+        case .magenta: tr("Magenta", "Magenta")
         }
     }
 }
@@ -154,25 +155,25 @@ struct VignetteSection: View {
         let bindings = EditBindings(session: session)
         VStack(alignment: .leading, spacing: 10) {
             EditSlider(
-                title: "Ilość", id: "edit.vignette.amount",
+                title: tr("Amount", "Ilość"), id: "edit.vignette.amount",
                 value: bindings.binding(vignette.amount) { $0.vignette.amount = $1 },
                 range: -100...100, step: 1, neutral: 0, track: .exposure, format: EditBindings.signed,
                 onEditingChanged: bindings.gesture, keyStep: 5
             )
             EditSlider(
-                title: "Środek", id: "edit.vignette.midpoint",
+                title: tr("Midpoint", "Środek"), id: "edit.vignette.midpoint",
                 value: bindings.binding(vignette.midpoint) { $0.vignette.midpoint = $1 },
                 range: 0...100, step: 1, neutral: Vignette.defaultMidpoint, format: EditBindings.plain,
                 onEditingChanged: bindings.gesture, keyStep: 5
             )
             EditSlider(
-                title: "Wtapianie", id: "edit.vignette.feather",
+                title: tr("Feather", "Wtapianie"), id: "edit.vignette.feather",
                 value: bindings.binding(vignette.feather) { $0.vignette.feather = $1 },
                 range: 0...100, step: 1, neutral: Vignette.defaultFeather, format: EditBindings.plain,
                 onEditingChanged: bindings.gesture, keyStep: 5
             )
             EditSlider(
-                title: "Okrągłość", id: "edit.vignette.roundness",
+                title: tr("Roundness", "Okrągłość"), id: "edit.vignette.roundness",
                 value: bindings.binding(vignette.roundness) { $0.vignette.roundness = $1 },
                 range: -100...100, step: 1, neutral: 0, format: EditBindings.signed,
                 onEditingChanged: bindings.gesture, keyStep: 5
@@ -191,8 +192,10 @@ extension EditMask {
 
     var symbol: String { isLinear ? "line.3.horizontal" : "circle.dashed" }
 
-    /// "Liniowa 2": the kind and the position in the list.
-    func title(at index: Int) -> String { "\(isLinear ? "Liniowa" : "Radialna") \(index + 1)" }
+    /// "Linear 2" / "Liniowa 2": the kind and the position in the list.
+    func title(at index: Int) -> String {
+        "\(isLinear ? tr("Linear", "Liniowa") : tr("Radial", "Radialna")) \(index + 1)"
+    }
 }
 
 /// "Maski" (hidden tools): add a linear or radial mask, and the list of masks; a click opens one for editing.
@@ -206,10 +209,10 @@ struct MaskListSection: View {
         let masks = params?.masks ?? []
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
-                addButton("Liniowa", symbol: "line.3.horizontal", id: "edit.mask.addLinear") { crop, _ in
+                addButton(tr("Linear", "Liniowa"), symbol: "line.3.horizontal", id: "edit.mask.addLinear") { crop, _ in
                     EditMask.defaultLinear(in: crop)
                 }
-                addButton("Radialna", symbol: "circle.dashed", id: "edit.mask.addRadial") { crop, size in
+                addButton(tr("Radial", "Radialna"), symbol: "circle.dashed", id: "edit.mask.addRadial") { crop, size in
                     EditMask.defaultRadial(in: crop, canvasSize: size)
                 }
             }
@@ -222,13 +225,13 @@ struct MaskListSection: View {
                             .frame(width: 16)
                         Text(mask.title(at: index))
                         if mask.inverted {
-                            Text("odwr.").foregroundStyle(Palette.secondaryText)
+                            Text(tr("inv.", "odwr.")).foregroundStyle(Palette.secondaryText)
                         }
                         Spacer()
                         if !mask.enabled {
                             Image(systemName: "eye.slash").foregroundStyle(Palette.secondaryText)
                         } else if mask.adjustments.isIdentity {
-                            Text("bez zmian").foregroundStyle(Palette.secondaryText)
+                            Text(tr("no changes", "bez zmian")).foregroundStyle(Palette.secondaryText)
                         }
                         Image(systemName: "chevron.right")
                             .foregroundStyle(Palette.secondaryText)
@@ -266,7 +269,7 @@ struct MaskListSection: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Dodaj maskę: \(title.lowercased())")
+        .help(tr("Add mask: \(title.lowercased())", "Dodaj maskę: \(title.lowercased())"))
         .accessibilityIdentifier(id)
     }
 }
@@ -300,7 +303,7 @@ struct MaskPanel: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("Wróć do ustawień zdjęcia (Esc)")
+                .help(tr("Back to photo settings (Esc)", "Wróć do ustawień zdjęcia (Esc)"))
                 .accessibilityIdentifier("edit.mask.back")
                 Spacer()
                 Button {
@@ -314,8 +317,8 @@ struct MaskPanel: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(mask.enabled ? "Wyłącz maskę" : "Włącz maskę")
-                .accessibilityLabel(mask.enabled ? "Wyłącz maskę" : "Włącz maskę")
+                .help(mask.enabled ? tr("Disable mask", "Wyłącz maskę") : tr("Enable mask", "Włącz maskę"))
+                .accessibilityLabel(mask.enabled ? tr("Disable mask", "Wyłącz maskę") : tr("Enable mask", "Włącz maskę"))
                 .accessibilityIdentifier("edit.mask.enabled")
                 Button {
                     let id = mask.id
@@ -329,20 +332,20 @@ struct MaskPanel: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("Usuń maskę (⌫)")
+                .help(tr("Delete mask (⌫)", "Usuń maskę (⌫)"))
                 .accessibilityIdentifier("edit.mask.delete")
             }
             HStack(spacing: 4) {
-                SegmentButton(title: "Odwróć", isSelected: mask.inverted, id: "edit.mask.invert") {
+                SegmentButton(title: tr("Invert", "Odwróć"), isSelected: mask.inverted, id: "edit.mask.invert") {
                     update { $0.inverted.toggle() }
                 }
-                SegmentButton(title: "Pokaż maskę  O", isSelected: viewState.showsMaskOverlay, id: "edit.mask.overlay") {
+                SegmentButton(title: tr("Show mask  O", "Pokaż maskę  O"), isSelected: viewState.showsMaskOverlay, id: "edit.mask.overlay") {
                     viewState.showsMaskOverlay.toggle()
                 }
             }
             if case .radial(let radial) = mask.shape {
                 EditSlider(
-                    title: "Wtapianie", id: "edit.mask.feather",
+                    title: tr("Feather", "Wtapianie"), id: "edit.mask.feather",
                     value: bindings.binding(radial.feather) { params, value in
                         Self.update(&params, mask.id) { mask in
                             if case .radial(var shape) = mask.shape {
@@ -355,17 +358,17 @@ struct MaskPanel: View {
                     onEditingChanged: bindings.gesture, keyStep: 5
                 )
             }
-            EditSectionLabel("Światło").padding(.top, 4)
-            slider("Ekspozycja", "exposure", a.exposure, \.exposure, range: -4...4, step: 0.05, track: .exposure, format: EditBindings.ev, keyStep: 0.1)
-            slider("Kontrast", "contrast", a.contrast, \.contrast)
-            slider("Światła", "highlights", a.highlights, \.highlights)
-            slider("Cienie", "shadows", a.shadows, \.shadows)
-            slider("Clarity", "clarity", a.clarity, \.clarity)
-            EditSectionLabel("Kolor").padding(.top, 4)
-            slider("Temperatura", "temperature", a.temperature, \.temperature, track: .temperature)
-            slider("Tint", "tint", a.tint, \.tint, track: .tint)
-            slider("Vibrance", "vibrance", a.vibrance, \.vibrance, track: .vibrance)
-            slider("Nasycenie", "saturation", a.saturation, \.saturation, track: .vibrance)
+            EditSectionLabel(tr("Light", "Światło")).padding(.top, 4)
+            slider(tr("Exposure", "Ekspozycja"), "exposure", a.exposure, \.exposure, range: -4...4, step: 0.05, track: .exposure, format: EditBindings.ev, keyStep: 0.1)
+            slider(tr("Contrast", "Kontrast"), "contrast", a.contrast, \.contrast)
+            slider(tr("Highlights", "Światła"), "highlights", a.highlights, \.highlights)
+            slider(tr("Shadows", "Cienie"), "shadows", a.shadows, \.shadows)
+            slider(tr("Clarity", "Clarity"), "clarity", a.clarity, \.clarity)
+            EditSectionLabel(tr("Color", "Kolor")).padding(.top, 4)
+            slider(tr("Temp", "Temperatura"), "temperature", a.temperature, \.temperature, track: .temperature)
+            slider(tr("Tint", "Tint"), "tint", a.tint, \.tint, track: .tint)
+            slider(tr("Vibrance", "Vibrance"), "vibrance", a.vibrance, \.vibrance, track: .vibrance)
+            slider(tr("Saturation", "Nasycenie"), "saturation", a.saturation, \.saturation, track: .vibrance)
         }
         .padding(.top, 16)
     }

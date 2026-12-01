@@ -8,6 +8,10 @@ import SwiftUI
     init() {
         let launchArguments = LaunchArguments()
         self.launchArguments = launchArguments
+        // UI tests (throwaway defaults suite) were written against the Polish interface and `Ciemnia/`.
+        if launchArguments.defaultsSuite != nil {
+            launchArguments.defaults.register(defaults: ["ui.language": "pl", "folders.darkroom": "Ciemnia"])
+        }
         _model = State(initialValue: AppModel(defaults: launchArguments.defaults))
     }
 
@@ -28,6 +32,7 @@ import SwiftUI
         Settings {
             SettingsView()
                 .environment(model)
+                .id(model.language)
         }
     }
 }

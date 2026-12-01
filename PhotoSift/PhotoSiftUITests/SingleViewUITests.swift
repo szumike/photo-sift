@@ -70,7 +70,7 @@ final class SingleViewUITests: XCTestCase {
         let app = try launch(.init(pairs: ["DSC00001", "DSC00002", "DSC00003"]))
         expectText(app, "info.fileName", "DSC00001")
 
-        app.typeKey("c", modifierFlags: [])
+        app.typeKey("p", modifierFlags: [])
 
         XCTAssertEqual(app.buttons["toolbar.sendToDarkroom"].label, "Do Ciemni (1)")
         expectText(app, "info.fileName", "DSC00001")

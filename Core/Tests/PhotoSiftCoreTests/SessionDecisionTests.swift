@@ -24,8 +24,8 @@ struct SessionDecisionTests {
         #expect(session.photos.map(\.id) == ["A2"])
         #expect(session.currentID == "A2")
         #expect(session.deletedCount == 1)
-        #expect(session.toast?.text == "A1 w Koszu")
-        #expect(session.toast?.subtext == "JPEG i ARW · przywrócisz w Finderze")
+        #expect(session.toast?.text == "A1 moved to the Trash")
+        #expect(session.toast?.subtext == "JPEG and ARW · restore it in Finder")
     }
 
     @Test func deleteLastPhotoSelectsPrevious() throws {
@@ -33,7 +33,7 @@ struct SessionDecisionTests {
         session.next()
         session.delete()
         #expect(session.currentID == "A1")
-        #expect(session.toast?.subtext == "JPEG · przywrócisz w Finderze")
+        #expect(session.toast?.subtext == "JPEG · restore it in Finder")
     }
 
     @Test func deleteSelectedInGridRemovesAll() throws {
@@ -47,7 +47,7 @@ struct SessionDecisionTests {
         #expect(!exists(folder, "A2.JPG") && exists(folder, "A4.JPG"))
         #expect(session.deletedCount == 3)
         #expect(session.currentID == "A4")
-        #expect(session.toast?.text == "3 zdjęcia w Koszu")
+        #expect(session.toast?.text == "3 photos moved to the Trash")
     }
 
     @Test func darkroomToggleMarksWithoutAdvancing() throws {
@@ -55,13 +55,13 @@ struct SessionDecisionTests {
         session.toggleDarkroom()
         #expect(session.isMarked(session.photo(id: "A1")!))
         #expect(session.currentID == "A1")
-        #expect(session.toast?.text == "A1 → Ciemnia")
+        #expect(session.toast?.text == "A1 → Darkroom")
         #expect(session.darkroomCount == 1)
         #expect(try SidecarStore().read(at: folder.appendingPathComponent("A1.xmp")).markedForDarkroom)
 
         session.toggleDarkroom()
         #expect(!session.isMarked(session.photo(id: "A1")!))
-        #expect(session.toast?.text == "A1: bez Ciemni")
+        #expect(session.toast?.text == "A1: not for Darkroom")
         #expect(session.currentID == "A1")
         #expect(session.darkroomCount == 0)
         #expect(!exists(folder, "A1.xmp"))
@@ -70,22 +70,22 @@ struct SessionDecisionTests {
     @Test func darkroomOnJpegOnlyShowsMessageWithoutChange() throws {
         let (session, _) = try make(.init(jpegOnly: ["A1", "A2"]))
         session.toggleDarkroom()
-        #expect(session.toast?.text == "Brak pliku RAW — nie można wysłać do Ciemni")
+        #expect(session.toast?.text == "No RAW file — can’t send to Darkroom")
         #expect(session.currentID == "A1")
         #expect(session.darkroomCount == 0)
     }
 
     @Test func darkroomOnAlreadySentShowsMessage() throws {
         let fixture = try FixtureFolder.make(.init(pairs: ["A2"]))
-        let darkroom = fixture.url.appendingPathComponent("Ciemnia", isDirectory: true)
+        let darkroom = fixture.url.appendingPathComponent("Darkroom", isDirectory: true)
         try fileManager.createDirectory(at: darkroom, withIntermediateDirectories: true)
         try fileManager.moveItem(
             at: fixture.url.appendingPathComponent("A2.ARW"), to: darkroom.appendingPathComponent("A2.ARW")
         )
         let session = try Session(folder: fixture.url)
         session.toggleDarkroom()
-        #expect(session.toast?.text == "RAW jest już w Ciemnia/")
-        #expect(session.toast?.subtext == "Cofniesz to, przenosząc A2.ARW w Finderze.")
+        #expect(session.toast?.text == "RAW is already in Darkroom/")
+        #expect(session.toast?.subtext == "To undo, move A2.ARW back in Finder.")
         #expect(session.darkroomCount == 0)
         #expect(session.state(of: "A2") == SidecarState())
     }
@@ -96,8 +96,8 @@ struct SessionDecisionTests {
         session.selectAll()
         session.toggleDarkroom()
         #expect(session.darkroomCount == 2)
-        #expect(session.toast?.text == "2 zdjęcia → Ciemnia")
-        #expect(session.toast?.subtext == "Pominięto 1 (brak RAW lub już w Ciemnia/)")
+        #expect(session.toast?.text == "2 photos → Darkroom")
+        #expect(session.toast?.subtext == "Skipped 1 (no RAW or already in Darkroom/)")
         session.toggleDarkroom()
         #expect(session.darkroomCount == 0)
     }
@@ -117,13 +117,13 @@ struct SessionDecisionTests {
         let (session, folder) = try make(.init(pairs: ["A1", "A2"]))
         session.toggleDarkroom()
         await session.sendToDarkroom()
-        #expect(exists(folder, "Ciemnia/A1.ARW"))
+        #expect(exists(folder, "Darkroom/A1.ARW"))
         #expect(exists(folder, "A1.JPG"))
         #expect(!exists(folder, "A1.ARW"))
         #expect(session.photo(id: "A1")?.isSentToDarkroom == true)
         #expect(session.darkroomCount == 0)
-        #expect(session.toast?.text == "Przeniesiono 1 plik RAW do Ciemnia/")
-        #expect(session.toast?.subtext == "JPEG-i zostały na miejscu.")
+        #expect(session.toast?.text == "Moved 1 RAW file to Darkroom/")
+        #expect(session.toast?.subtext == "JPEGs stay in place.")
         #expect(session.exportCount == 1)
     }
 
@@ -145,8 +145,8 @@ struct SessionDecisionTests {
         task.cancel()
         let summary = await task.value
         #expect(summary.wasCancelled)
-        #expect(session.toast?.text == "Eksport zatrzymany")
-        #expect(session.toast?.subtext == "Zapisano \(summary.copied + summary.rendered) z 3.")
+        #expect(session.toast?.text == "Export stopped")
+        #expect(session.toast?.subtext == "Saved \(summary.copied + summary.rendered) of 3.")
     }
 
     @Test func polishPlurals() {
@@ -174,7 +174,7 @@ struct SessionDecisionTests {
         #expect(item.jpegURL == nil)
         #expect(item.rawURL?.lastPathComponent == "A1.ARW")
         #expect(session.deletedCount == 0)
-        #expect(session.toast?.text == "Nie przeniesiono do Kosza: 1 zdjęcie")
+        #expect(session.toast?.text == "Not moved to the Trash: 1 photo")
     }
 
     @Test func exportStatusesAreRefreshedWithTheCount() async throws {
@@ -197,7 +197,7 @@ struct SessionDecisionTests {
         #expect(session.isMarkedForDeletion(session.photo(id: "A1")!))
         #expect(session.currentID == "A1")
         #expect(exists(folder, "A1.JPG") && exists(folder, "A1.ARW"))
-        #expect(session.toast?.text == "A1 → do usunięcia")
+        #expect(session.toast?.text == "A1 → marked for deletion")
         #expect(session.deletionCount == 1)
         #expect(session.exportCount == 1)
         #expect(session.exportStatuses["A1"] == .skipped(.deletion))
@@ -205,7 +205,7 @@ struct SessionDecisionTests {
 
         session.toggleDeletion()
         #expect(!session.isMarkedForDeletion(session.photo(id: "A1")!))
-        #expect(session.toast?.text == "A1: bez usuwania")
+        #expect(session.toast?.text == "A1: not for deletion")
         #expect(session.deletionCount == 0)
         #expect(!exists(folder, "A1.xmp"))
     }
@@ -253,7 +253,7 @@ struct SessionDecisionTests {
         #expect(session.currentID == "A3")
         #expect(session.deletedCount == 1)
         #expect(session.deletionCount == 0)
-        #expect(session.toast?.subtext == "Do Kosza: 1 zdjęcie.")
+        #expect(session.toast?.subtext == "To the Trash: 1 photo.")
     }
 
     @Test func exportWithOnlyDeletionsIsAvailable() async throws {
@@ -275,13 +275,13 @@ struct SessionDecisionTests {
         session.toggleDeletion()
         session.toggleDarkroom()
         #expect(!session.isMarkedForDeletion(session.photo(id: "A1")!))
-        #expect(session.toast?.text == "Brak pliku RAW — nie można wysłać do Ciemni")
-        #expect(session.toast?.subtext == "Zdjęte oznaczenie do usunięcia.")
+        #expect(session.toast?.text == "No RAW file — can’t send to Darkroom")
+        #expect(session.toast?.subtext == "Deletion mark removed.")
     }
 
     @Test func deletionOnSentPhotoTakesOverDarkroomAndCTakesItBack() throws {
         let fixture = try FixtureFolder.make(.init(pairs: ["A2"]))
-        let darkroom = fixture.url.appendingPathComponent("Ciemnia", isDirectory: true)
+        let darkroom = fixture.url.appendingPathComponent("Darkroom", isDirectory: true)
         try fileManager.createDirectory(at: darkroom, withIntermediateDirectories: true)
         try fileManager.moveItem(at: fixture.url.appendingPathComponent("A2.ARW"), to: darkroom.appendingPathComponent("A2.ARW"))
         let session = try Session(folder: fixture.url)
@@ -291,6 +291,6 @@ struct SessionDecisionTests {
         #expect(session.isMarkedForDeletion(item) && !session.showsDarkroom(item))
         session.toggleDarkroom()
         #expect(!session.isMarkedForDeletion(item) && session.showsDarkroom(item))
-        #expect(session.toast?.subtext == "Zdjęte oznaczenie do usunięcia.")
+        #expect(session.toast?.subtext == "Deletion mark removed.")
     }
 }

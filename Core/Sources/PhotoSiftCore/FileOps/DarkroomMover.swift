@@ -18,15 +18,17 @@ public struct DarkroomReport: Sendable, Equatable {
 /// Moves ARW and XMP of photos to `<session folder>/Ciemnia/`. JPEGs stay in place
 /// and existing files in `Ciemnia/` are never overwritten.
 public struct DarkroomMover: Sendable {
-    static let folderName = "Ciemnia"
-
     private let sidecarStore = SidecarStore()
 
     private let sessionFolder: URL
+    private let folderName: String
 
-    /// - Parameter sessionFolder: only files lying directly in this folder are moved.
-    public init(sessionFolder: URL) {
+    /// - Parameters:
+    ///   - sessionFolder: only files lying directly in this folder are moved.
+    ///   - folderName: the Darkroom subfolder (Settings).
+    public init(sessionFolder: URL, folderName: String = FolderNames.standard.darkroom) {
         self.sessionFolder = sessionFolder
+        self.folderName = folderName
     }
 
     public func send(_ items: [PhotoItem]) -> DarkroomReport {
@@ -43,10 +45,10 @@ public struct DarkroomMover: Sendable {
                 rawURL.deletingLastPathComponent().standardizedFileURL == root,
                 item.sidecarURL.deletingLastPathComponent().standardizedFileURL == root
             else {
-                report.failures.append(.init(id: item.id, message: "Plik poza folderem sesji"))
+                report.failures.append(.init(id: item.id, message: tr("File outside the session folder", "Plik poza folderem sesji")))
                 continue
             }
-            let darkroom = root.appendingPathComponent(Self.folderName, isDirectory: true)
+            let darkroom = root.appendingPathComponent(folderName, isDirectory: true)
             let hasSidecar = fileManager.fileExists(atPath: item.sidecarURL.path)
 
             let rawTarget = darkroom.appendingPathComponent(rawURL.lastPathComponent)

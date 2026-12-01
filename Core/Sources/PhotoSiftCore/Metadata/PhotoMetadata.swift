@@ -73,7 +73,7 @@ public struct PhotoMetadata: Sendable, Equatable {
     }
 
     public var formattedDate: String? {
-        captureDate.map { $0.formatted(.dateTime.day().month().year().hour().minute().locale(Locale(identifier: "pl_PL"))) }
+        captureDate.map { $0.formatted(.dateTime.day().month().year().hour().minute().locale(Locale(identifier: tr("en_US", "pl_PL")))) }
     }
 
     private static func trimmed(_ value: Double, maxFractionDigits: Int) -> String {

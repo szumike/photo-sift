@@ -90,7 +90,7 @@ final class KeyboardRouter {
         }
         guard let session = model.session else { return false }
         guard model.screen == .browse else { return false }
-        if event.isARepeat && modifiers.isEmpty && [.character("z"), .character("m"), .character("b"), .character("c"), .character("x"), .character("f"), .delete].contains(key) { return true }
+        if event.isARepeat && modifiers.isEmpty && [.character("z"), .character("m"), .character("b"), .character("c"), .character("x"), .character("f"), .character("p"), .delete].contains(key) { return true }
         if model.viewState.isPresenting { return handlePresentation(key, modifiers, session, model) }
         if modifiers.isEmpty && key == .character("f") {
             model.startPresentation(in: window)
@@ -117,9 +117,12 @@ final class KeyboardRouter {
 
     private func handleSingle(_ key: Key, _ modifiers: NSEvent.ModifierFlags, _ session: Session, _ model: AppModel) -> Bool {
         let viewState = model.viewState
+        let comparing = model.isComparing
         switch (modifiers, key) {
-        case ([], .right): session.next()
+        // In the comparison the pair moves by one; → stops when the right photo is the last one.
+        case ([], .right): comparing ? session.nextPair() : session.next()
         case ([], .left): session.previous()
+        case ([], .character("c")): model.toggleCompare()
         case ([], .delete):
             // With a mask open, ⌫ removes the mask, never the photo.
             if let maskID = openMaskID(session, model) {
@@ -132,11 +135,11 @@ final class KeyboardRouter {
             guard openMaskID(session, model) != nil else { return false }
             viewState.showsMaskOverlay.toggle()
         case ([.command, .shift], .character("r")): session.resetEdit()
-        case ([], .character("c")): session.toggleDarkroom()
+        case ([], .character("p")): session.toggleDarkroom()
         case ([], .character("x")): session.toggleDeletion()
-        case ([], .character("e")): model.openTool(.color)
+        // D toggles editing (as Develop in Lightroom Classic): opens Light, or leaves edit mode from any tab.
+        case ([], .character("d")): session.mode == .edit ? session.exitEdit() : model.openTool(.color)
         case ([], .character("r")): model.openTool(.crop)
-        case ([], .character("d")): if session.mode == .edit { session.exitEdit() }
         case ([], .character("g")): session.toggleView()
         case ([], .character("z")):
             if canZoom(session) && session.currentID != nil { viewState.isZoomHeld = true }
@@ -149,7 +152,9 @@ final class KeyboardRouter {
         case ([], .character("b")):
             if session.currentID != nil { viewState.isRawHeld = true }
         case ([], .escape):
-            if openMaskID(session, model) != nil {
+            if comparing {
+                viewState.isComparing = false
+            } else if openMaskID(session, model) != nil {
                 viewState.selectedMaskID = nil
             } else if session.mode == .edit {
                 session.exitEdit()
@@ -166,7 +171,7 @@ final class KeyboardRouter {
     private func handlePresentation(_ key: Key, _ modifiers: NSEvent.ModifierFlags, _ session: Session, _ model: AppModel) -> Bool {
         switch (modifiers, key) {
         case ([], .character("f")), ([], .escape): model.endPresentation()
-        case ([], .character("e")), ([], .character("r")), ([], .character("d")), ([], .character("g")), ([], .enter): break
+        case ([], .character("r")), ([], .character("d")), ([], .character("g")), ([], .enter): break
         case ([.command], .character("a")), ([.command, .shift], .character("r")): break
         default: return handleSingle(key, modifiers, session, model)
         }
@@ -181,10 +186,11 @@ final class KeyboardRouter {
         case ([], .up): session.moveCurrent(by: -model.viewState.gridColumns)
         case ([], .enter): if let id = session.currentID { session.openInSingle(id) }
         case ([], .delete): session.delete()
-        case ([], .character("c")): session.toggleDarkroom()
+        case ([], .character("p")): session.toggleDarkroom()
         case ([], .character("x")): session.toggleDeletion()
         case ([], .character("g")): session.toggleView()
-        case ([], .character("e")): model.openTool(.color)
+        case ([], .character("c")): model.toggleCompare()
+        case ([], .character("d")): model.openTool(.color)
         case ([], .character("r")): model.openTool(.crop)
         case ([], .escape): session.clearSelection()
         default: return handleShared(key, modifiers, session)

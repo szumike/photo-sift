@@ -17,7 +17,7 @@ public struct RecentFolder: Codable, Hashable, Sendable {
 /// Keeps up to `limit` recently opened folders, newest first.
 public struct RecentFoldersStore {
     public static let limit = 8
-    static let key = "recentFolders"
+    public static let key = "recentFolders"
 
     private let defaults: UserDefaults
     private let folderExists: @Sendable (String) -> Bool

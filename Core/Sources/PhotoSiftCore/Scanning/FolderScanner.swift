@@ -2,10 +2,9 @@ import Foundation
 
 /// Scans a session folder and groups JPEG and ARW files into photos by base name.
 public enum FolderScanner {
-    public static let darkroomFolderName = "Ciemnia"
-
     /// Returns the photos of `folder`, sorted by capture date, then by name. Subfolders and other files are ignored.
-    public static func scan(folder: URL) throws -> [PhotoItem] {
+    /// A RAW also present in the `darkroomFolderName` subfolder counts as sent to Darkroom.
+    public static func scan(folder: URL, darkroomFolderName: String = FolderNames.standard.darkroom) throws -> [PhotoItem] {
         let fileManager = FileManager.default
         let entries = try fileManager.contentsOfDirectory(
             at: folder,

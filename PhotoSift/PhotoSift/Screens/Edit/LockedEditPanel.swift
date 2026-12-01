@@ -13,16 +13,16 @@ struct LockedEditPanel: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: "lock.fill")
-                Text(isRawOnlyLock ? "Edycja niedostępna" : "Edycja zablokowana")
+                Text(isRawOnlyLock ? tr("Editing unavailable", "Edycja niedostępna") : tr("Editing locked", "Edycja zablokowana"))
                     .accessibilityIdentifier("edit.locked.title")
             }
             .font(.system(size: 14, weight: .semibold))
             .foregroundStyle(Palette.amber)
             Text(inDarkroom
                 ? (session.isInPhotos(item)
-                    ? "RAW jest w Zdjęciach — obrobisz go stamtąd."
-                    : "Zdjęcie jest w Ciemni — obrobisz je w Lightroomie z pliku RAW.")
-                : "Brak JPEG-a. Photo Sift edytuje tylko JPEG-i.")
+                    ? tr("The RAW is in Photos — edit it there.", "RAW jest w Zdjęciach — obrobisz go stamtąd.")
+                    : tr("The photo is in the Darkroom — edit it in Lightroom from the RAW file.", "Zdjęcie jest w Ciemni — obrobisz je w Lightroomie z pliku RAW."))
+                : tr("No JPEG. Photo Sift edits JPEGs only.", "Brak JPEG-a. Photo Sift edytuje tylko JPEG-i."))
                 .font(.system(size: 12.5))
                 .foregroundStyle(.white.opacity(0.85))
                 .fixedSize(horizontal: false, vertical: true)
@@ -32,8 +32,8 @@ struct LockedEditPanel: View {
                     session.toggleDarkroom()
                 } label: {
                     HStack(spacing: 8) {
-                        Text("Usuń oznaczenie Ciemni")
-                        Text("C").foregroundStyle(Palette.secondaryText)
+                        Text(tr("Remove Darkroom mark", "Usuń oznaczenie Ciemni"))
+                        Text("P").foregroundStyle(Palette.secondaryText)
                     }
                     .font(.system(size: 12, weight: .medium))
                     .padding(.horizontal, 10)

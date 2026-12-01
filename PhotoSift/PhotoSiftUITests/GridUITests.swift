@@ -80,7 +80,7 @@ final class GridUITests: XCTestCase {
         commandClick(cell(app, "DSC00002"))
         commandClick(cell(app, "DSC00003"))
 
-        app.typeKey("c", modifierFlags: [])
+        app.typeKey("p", modifierFlags: [])
 
         XCTAssertEqual(app.buttons["toolbar.sendToDarkroom"].label, "Do Ciemni (3)")
     }
@@ -110,7 +110,7 @@ final class GridUITests: XCTestCase {
         app.typeKey("1", modifierFlags: .command)
         XCTAssertTrue(cell(app, "DSC00002").waitForExistence(timeout: 5))
         cell(app, "DSC00002").click()
-        app.typeKey("c", modifierFlags: [])
+        app.typeKey("p", modifierFlags: [])
         app.typeKey("2", modifierFlags: .command)
 
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: cell(app, "DSC00001"))

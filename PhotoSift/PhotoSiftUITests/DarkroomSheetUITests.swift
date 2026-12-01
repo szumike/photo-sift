@@ -27,7 +27,7 @@ final class DarkroomSheetUITests: XCTestCase {
     /// Marks the first photo for the Darkroom and opens the sheet from the toolbar.
     @MainActor
     private func openSheet(_ app: XCUIApplication) -> XCUIElement {
-        app.typeKey("c", modifierFlags: [])
+        app.typeKey("p", modifierFlags: [])
         let button = app.buttons["toolbar.sendToDarkroom"]
         XCTAssertTrue(button.waitForExistence(timeout: 5))
         XCTAssertEqual(button.label, "Do Ciemni (1)")

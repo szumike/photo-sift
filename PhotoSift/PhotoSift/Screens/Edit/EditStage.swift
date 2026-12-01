@@ -64,13 +64,13 @@ struct EditStage: View {
                     if zoomsIn, let big = zoomed, big.id == item.id {
                         zoomedImage(big.image, in: geometry.size)
                     } else if canvas {
-                        Image(shown.image, scale: 1, label: Text("Zdjęcie"))
+                        Image(shown.image, scale: 1, label: Text(tr("Photo", "Zdjęcie")))
                             .resizable()
                             .frame(width: rect.width, height: rect.height)
                             .position(x: rect.midX, y: rect.midY)
                             .accessibilityIdentifier("edit.image")
                     } else {
-                        Image(shown.image, scale: 1, label: Text("Zdjęcie"))
+                        Image(shown.image, scale: 1, label: Text(tr("Photo", "Zdjęcie")))
                             .resizable()
                             .scaledToFit()
                             .padding(Self.inset)

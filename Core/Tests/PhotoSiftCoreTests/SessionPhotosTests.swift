@@ -54,7 +54,7 @@ struct SessionPhotosTests {
         #expect(importer.calls[0].ids == ["A1"])
         #expect(importer.calls[0].album == folder.lastPathComponent)
         #expect(exists(folder, "A1.ARW") && exists(folder, "A1.JPG"))
-        #expect(!exists(folder, "Ciemnia"))
+        #expect(!exists(folder, "Darkroom"))
         let stored = try SidecarStore().read(at: folder.appendingPathComponent("A1.xmp"))
         #expect(stored.photosAssetID == "asset-A1-1")
         #expect(stored.markedForDarkroom)
@@ -64,8 +64,8 @@ struct SessionPhotosTests {
         #expect(session.isEditLocked(item))
         #expect(session.darkroomCount == 0)
         #expect(session.exportPlan().entries.first { $0.item.id == "A1" }?.status == .skipped(.darkroom))
-        #expect(session.toast?.text == "Dodano 1 plik RAW do Zdjęć")
-        #expect(session.toast?.subtext?.contains("Album „\(folder.lastPathComponent)”") == true)
+        #expect(session.toast?.text == "Added 1 RAW file to Photos")
+        #expect(session.toast?.subtext?.contains("Album “\(folder.lastPathComponent)”") == true)
     }
 
     @Test func assetIDSurvivesReopeningTheFolder() async throws {
@@ -87,8 +87,8 @@ struct SessionPhotosTests {
         #expect(importer.calls.count == 1)
 
         session.toggleDarkroom()
-        #expect(session.toast?.text == "RAW jest już w Zdjęciach")
-        #expect(session.toast?.subtext?.hasPrefix("Album „") == true)
+        #expect(session.toast?.text == "RAW is already in Photos")
+        #expect(session.toast?.subtext?.hasPrefix("Album “") == true)
     }
 
     @Test func staleAssetAllowsSendingAgain() async throws {
@@ -150,7 +150,7 @@ struct SessionPhotosTests {
         #expect(!session.isInPhotos(failed))
         #expect(session.isMarked(failed))
         #expect(session.darkroomCount == 1)
-        #expect(session.toast?.text == "Dodano 1 plik RAW do Zdjęć")
+        #expect(session.toast?.text == "Added 1 RAW file to Photos")
         #expect(session.toast?.subtext?.contains("A2 (nieobsługiwany format)") == true)
     }
 
@@ -165,7 +165,7 @@ struct SessionPhotosTests {
         await session.sendToDarkroom(target: .photos)
         #expect(session.isInPhotos(try #require(session.photo(id: "A1"))))
         #expect(session.darkroomCount == 0)
-        #expect(session.toast?.subtext?.contains("Nie udało się zapisać XMP: A1") == true)
+        #expect(session.toast?.subtext?.contains("Couldn’t save XMP: A1") == true)
 
         await session.sendToDarkroom(target: .photos)
         #expect(importer.calls.count == 1)
@@ -182,7 +182,7 @@ struct SessionPhotosTests {
         #expect(!session.isInPhotos(item))
         #expect(session.darkroomCount == 1)
         #expect(try SidecarStore().read(at: folder.appendingPathComponent("A1.xmp")).photosAssetID == nil)
-        #expect(session.toast?.text == "Brak dostępu do Zdjęć")
+        #expect(session.toast?.text == "No access to Photos")
         #expect(session.isSendingToDarkroom == false)
     }
 
@@ -192,7 +192,7 @@ struct SessionPhotosTests {
         session.toggleDarkroom()
         await session.sendToDarkroom(target: .folder)
         #expect(importer.calls.isEmpty)
-        #expect(exists(folder, "Ciemnia/A1.ARW") && !exists(folder, "A1.ARW"))
+        #expect(exists(folder, "Darkroom/A1.ARW") && !exists(folder, "A1.ARW"))
     }
 
     @Test func sidecarStoreRoundTripsAssetIDAndClearsIt() throws {

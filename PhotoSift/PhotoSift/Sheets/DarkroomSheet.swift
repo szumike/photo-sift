@@ -1,7 +1,7 @@
 import PhotoSiftCore
 import SwiftUI
 
-/// "Do Ciemni": confirms moving the marked photos' ARW (+ XMP) to `Ciemnia/`, or importing the ARW into Photos
+/// "Send to Darkroom": confirms moving the marked photos' ARW (+ XMP) to the Darkroom folder, or importing the ARW into Photos
 /// (the target is a setting).
 /// Enter confirms, Esc cancels. Identifiers: `sheet.darkroom`, `sheet.darkroom.text`, `sheet.darkroom.files`,
 /// `sheet.darkroom.note`, `sheet.darkroom.progress`, `sheet.darkroom.cancel`, `sheet.darkroom.confirm`.
@@ -27,7 +27,7 @@ struct DarkroomSheet: View {
                     .frame(width: 40, height: 40)
                     .background(Palette.amber.opacity(0.16), in: RoundedRectangle(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Do Ciemni").font(.system(size: 15, weight: .semibold))
+                    Text(tr("Send to Darkroom", "Do Ciemni")).font(.system(size: 15, weight: .semibold))
                     Text(descriptionText(count: items.count))
                         .font(.system(size: 12))
                         .foregroundStyle(Palette.secondaryText)
@@ -39,7 +39,9 @@ struct DarkroomSheet: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(items) { item in
                         let name = item.rawURL?.lastPathComponent ?? item.id
-                        Text(target == .photos ? "\(name) → Zdjęcia: \(albumTitle)" : "\(name) + .xmp → Ciemnia/")
+                        Text(target == .photos
+                            ? tr("\(name) → Photos: \(albumTitle)", "\(name) → Zdjęcia: \(albumTitle)")
+                            : "\(name) + .xmp → \(session.folderNames.darkroom)/")
                             .font(.system(size: 12, design: .monospaced))
                             .foregroundStyle(Palette.secondaryText)
                             .padding(.vertical, 5)
@@ -52,8 +54,12 @@ struct DarkroomSheet: View {
             .background(Color.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 8))
             .accessibilityIdentifier("sheet.darkroom.files")
             Text(target == .photos
-                ? "Te zdjęcia nie trafią do eksportu z Photo Sift — obrobisz je w aplikacji Zdjęcia."
-                : "Te zdjęcia nie trafią do eksportu z Photo Sift — gotowe pliki wyeksportujesz do Album/ z Lightrooma.")
+                ? tr(
+                    "These photos won’t be exported by Photo Sift — you’ll edit them in the Photos app.",
+                    "Te zdjęcia nie trafią do eksportu z Photo Sift — obrobisz je w aplikacji Zdjęcia.")
+                : tr(
+                    "These photos won’t be exported by Photo Sift — export the finished files to \(session.folderNames.album)/ from Lightroom.",
+                    "Te zdjęcia nie trafią do eksportu z Photo Sift — gotowe pliki wyeksportujesz do \(session.folderNames.album)/ z Lightrooma."))
                 .font(.system(size: 11.5))
                 .foregroundStyle(Palette.amber)
                 .fixedSize(horizontal: false, vertical: true)
@@ -61,17 +67,17 @@ struct DarkroomSheet: View {
             HStack {
                 if session.isSendingToDarkroom {
                     ProgressView().controlSize(.small)
-                    Text("Dodawanie do Zdjęć…")
+                    Text(tr("Adding to Photos…", "Dodawanie do Zdjęć…"))
                         .font(.system(size: 12))
                         .foregroundStyle(Palette.secondaryText)
                         .accessibilityIdentifier("sheet.darkroom.progress")
                 }
                 Spacer()
-                Button("Anuluj") { model.sheet = nil }
+                Button(tr("Cancel", "Anuluj")) { model.sheet = nil }
                     .keyboardShortcut(.cancelAction)
                     .disabled(session.isSendingToDarkroom)
                     .accessibilityIdentifier("sheet.darkroom.cancel")
-                Button(target == .photos ? "Dodaj do Zdjęć" : "Przenieś RAW-y") { confirm() }
+                Button(target == .photos ? tr("Add to Photos", "Dodaj do Zdjęć") : tr("Move RAWs", "Przenieś RAW-y")) { confirm() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
                     .tint(Palette.primary)
@@ -89,9 +95,13 @@ struct DarkroomSheet: View {
     private func descriptionText(count: Int) -> String {
         switch target {
         case .folder:
-            "\(PolishPlural.rawFiles(count)) zostanie przeniesionych do Ciemnia/ (razem z plikami XMP). Pliki JPEG zostają na miejscu."
+            tr(
+                "\(L10n.rawFiles(count)) will be moved to \(session.folderNames.darkroom)/ (together with their XMP files). JPEG files stay in place.",
+                "\(L10n.rawFiles(count)) zostanie przeniesionych do \(session.folderNames.darkroom)/ (razem z plikami XMP). Pliki JPEG zostają na miejscu.")
         case .photos:
-            "\(PolishPlural.rawFiles(count)) zostanie dodanych do albumu „\(albumTitle)” w Zdjęciach. Pliki w folderze zostają bez zmian."
+            tr(
+                "\(L10n.rawFiles(count)) will be added to the “\(albumTitle)” album in Photos. Files in the folder stay unchanged.",
+                "\(L10n.rawFiles(count)) zostanie dodanych do albumu „\(albumTitle)” w Zdjęciach. Pliki w folderze zostają bez zmian.")
         }
     }
 

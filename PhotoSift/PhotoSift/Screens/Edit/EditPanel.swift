@@ -65,10 +65,10 @@ struct EditPanel: View {
 
     private var tabs: some View {
         HStack(spacing: 2) {
-            tab("Światło", key: "E", tool: .color, id: "edit.tab.color")
-            tab("Kadr", key: "R", tool: .crop, id: "edit.tab.crop")
+            tab(tr("Light", "Światło"), key: "D", tool: .color, id: "edit.tab.color")
+            tab(tr("Crop", "Kadr"), key: "R", tool: .crop, id: "edit.tab.crop")
             if model.hiddenToolsEnabled {
-                tab("Maski", key: nil, tool: .masks, id: "edit.tab.masks")
+                tab(tr("Masks", "Maski"), key: nil, tool: .masks, id: "edit.tab.masks")
             }
         }
         .padding(2)
@@ -98,15 +98,15 @@ struct EditPanel: View {
 
     private var beforeButton: some View {
         // Held, not clicked: the state is on while the mouse button is down (M does the same).
-        footerLabel("Przed / po", key: "M")
+        footerLabel(tr("Before / after", "Przed / po"), key: "M")
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { _ in viewState.isBeforeHeld = true }
                     .onEnded { _ in viewState.isBeforeHeld = false }
             )
-            .help("Przytrzymaj")
+            .help(tr("Hold", "Przytrzymaj"))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Przed / po")
+            .accessibilityLabel(tr("Before / after", "Przed / po"))
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("edit.before")
     }
@@ -116,12 +116,12 @@ struct EditPanel: View {
         return Button {
             session.resetEdit()
         } label: {
-            footerLabel("Resetuj", key: "⇧⌘R")
+            footerLabel(tr("Reset", "Resetuj"), key: "⇧⌘R")
         }
         .buttonStyle(.plain)
         .disabled(!isEdited)
         .opacity(isEdited ? 1 : 0.4)
-        .help("Resetuj edycję (⇧⌘R)")
+        .help(tr("Reset edits (⇧⌘R)", "Resetuj edycję (⇧⌘R)"))
         .accessibilityIdentifier("edit.reset")
     }
 

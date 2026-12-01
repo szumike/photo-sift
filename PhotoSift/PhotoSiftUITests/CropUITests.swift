@@ -46,7 +46,7 @@ final class CropUITests: XCTestCase {
     @MainActor
     func testROpensCropOverlayWithHandlesAndGrid() throws {
         let app = try launch()
-        app.typeKey("e", modifierFlags: [])
+        app.typeKey("d", modifierFlags: [])
         XCTAssertTrue(element(app, "edit.stage").waitForExistence(timeout: 5))
         XCTAssertFalse(element(app, "crop.overlay").exists)
         app.typeKey("r", modifierFlags: [])
@@ -74,7 +74,7 @@ final class CropUITests: XCTestCase {
     @MainActor
     func testEnterInColourToolStaysInEditMode() throws {
         let app = try launch()
-        app.typeKey("e", modifierFlags: [])
+        app.typeKey("d", modifierFlags: [])
         XCTAssertTrue(element(app, "edit.panel").waitForExistence(timeout: 5))
         app.typeKey(.enter, modifierFlags: [])
         Thread.sleep(forTimeInterval: 0.5)
