@@ -6,7 +6,7 @@ public struct DarkroomReport: Sendable, Equatable {
         public let message: String
     }
 
-    /// Ids whose ARW (and XMP, if present) now sit in `Ciemnia/`.
+    /// Ids whose ARW (and XMP, if present) were copied to `Ciemnia/`.
     public var moved: [String] = []
     /// Ids skipped because a target file already exists in `Ciemnia/`; nothing was touched.
     public var conflicts: [String] = []
@@ -15,7 +15,7 @@ public struct DarkroomReport: Sendable, Equatable {
     public var failures: [Failure] = []
 }
 
-/// Moves ARW and XMP of photos to `<session folder>/Ciemnia/`. JPEGs stay in place
+/// Copies the ARW and XMP of photos to `<session folder>/Ciemnia/`. Session files stay in place
 /// and existing files in `Ciemnia/` are never overwritten.
 public struct DarkroomMover: Sendable {
     private let sidecarStore = SidecarStore()
@@ -62,9 +62,11 @@ public struct DarkroomMover: Sendable {
 
             do {
                 try fileManager.createDirectory(at: darkroom, withIntermediateDirectories: true)
-                try fileManager.moveItem(at: rawURL, to: rawTarget)
+                // Copy (an APFS clone): the RAW always stays in the session folder.
+                try fileManager.copyItem(at: rawURL, to: rawTarget)
                 if hasSidecar {
-                    try fileManager.moveItem(at: item.sidecarURL, to: sidecarTarget)
+                    // Copy: the session XMP keeps the JPEG's edits, the Darkroom copy goes to Lightroom clean.
+                    try fileManager.copyItem(at: item.sidecarURL, to: sidecarTarget)
                     try sidecarStore.clearPhotoSiftFields(at: sidecarTarget)
                 }
                 report.moved.append(item.id)

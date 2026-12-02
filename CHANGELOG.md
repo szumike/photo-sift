@@ -9,6 +9,13 @@ All notable changes to Photo Sift. The format follows [Keep a Changelog](https:/
 
 The version lives in `MARKETING_VERSION` in `PhotoSift/PhotoSift.xcodeproj/project.xcproj`. The build number (`CURRENT_PROJECT_VERSION`) goes up by 1 with every release. Every release has a `vX.Y.Z` tag.
 
+## 0.10.1 - 2026-12-02
+
+### Changed
+
+- Darkroom no longer locks editing or export: a photo marked for or sent to the Darkroom goes to two places, its RAW to the Darkroom (folder or Photos) and its JPEG to `Album/` on export.
+- “Send to Darkroom” copies the ARW and XMP to `Darkroom/` instead of moving them. RAW files always stay in the session folder (an APFS clone, no extra space), and the session XMP keeps the JPEG's edits.
+
 ## 0.10.0 - 2026-12-01
 
 ### Added

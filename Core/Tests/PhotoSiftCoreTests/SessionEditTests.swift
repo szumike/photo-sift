@@ -71,12 +71,13 @@ struct SessionEditTests {
         #expect(session.currentEditParams?.orientation == .portrait)
     }
 
-    @Test func editLockedForDarkroomAndRawOnly() throws {
+    @Test func editAllowedForDarkroomLockedForRawOnly() throws {
         let (session, folder) = try make(.init(pairs: ["A1", "A2"], rawOnly: ["A3"]))
         session.toggleDarkroom()
-        #expect(!session.updateEdit { $0.temperature = 10 })
-        #expect(session.toast?.text == "You can’t edit this photo in Photo Sift")
-        #expect(try xmp(folder, "A1").edit == nil)
+        #expect(session.updateEdit { $0.temperature = 10 })
+        session.flushPendingSaves()
+        #expect(try xmp(folder, "A1").edit?.temperature == 10)
+        #expect(try xmp(folder, "A1").markedForDarkroom)
 
         session.next(); session.next()
         #expect(session.currentID == "A3")
@@ -87,12 +88,15 @@ struct SessionEditTests {
         #expect(session.updateEdit { $0.temperature = 10 })
     }
 
-    @Test func unmarkingDarkroomUnlocksEdit() throws {
-        let (session, _) = try make(.init(pairs: ["A1"]))
+    @Test func editKeptAfterSendingToDarkroom() async throws {
+        let (session, folder) = try make(.init(pairs: ["A1"]))
+        session.updateEdit { $0.tint = 5 }
         session.toggleDarkroom()
-        #expect(!session.updateEdit { $0.tint = 5 })
-        session.toggleDarkroom()
-        #expect(session.updateEdit { $0.tint = 5 })
+        await session.sendToDarkroom()
+        #expect(session.photo(id: "A1")?.isSentToDarkroom == true)
+        #expect(try xmp(folder, "A1").edit?.tint == 5)
+        #expect(session.updateEdit { $0.tint = 8 })
+        #expect(session.exportPlan().entries.first { $0.item.id == "A1" }?.edit?.tint == 8)
     }
 
     @Test func resetClearsEditAndSidecar() throws {
@@ -106,7 +110,7 @@ struct SessionEditTests {
     }
 
     @Test func copyAndPasteSettingsSkipsLocked() throws {
-        let (session, folder) = try make(.init(pairs: ["A1", "A2", "A3", "A4"]))
+        let (session, folder) = try make(.init(pairs: ["A1", "A2", "A3", "A4"], rawOnly: ["R1"]))
         session.updateEdit { $0.temperature = 25; $0.tint = -10 }
         session.copyEdit()
         #expect(session.toast?.text == "Settings copied")
@@ -114,17 +118,19 @@ struct SessionEditTests {
 
         session.next()
         session.next()                                     // A3
-        session.toggleDarkroom()             // A3 locked
+        session.toggleDarkroom()             // Darkroom does not lock A3
         session.toggleView()
         session.select("A2")
         session.select("A3", modifiers: .command)
         session.select("A4", modifiers: .command)
+        session.select("R1", modifiers: .command)  // RAW only: locked
         session.pasteEdit()
-        #expect(session.toast?.text == "Settings pasted: 2 photos")
-        #expect(session.toast?.subtext == "Skipped 1 (Darkroom or RAW only)")
+        #expect(session.toast?.text == "Settings pasted: 3 photos")
+        #expect(session.toast?.subtext == "Skipped 1 (RAW only)")
         #expect(try xmp(folder, "A2").edit?.temperature == 25)
         #expect(try xmp(folder, "A4").edit?.tint == -10)
-        #expect(try xmp(folder, "A3").edit == nil)
+        #expect(try xmp(folder, "A3").edit?.tint == -10)
+        #expect(try xmp(folder, "R1").edit == nil)
         #expect(session.isEdited(session.photo(id: "A2")!))
     }
 

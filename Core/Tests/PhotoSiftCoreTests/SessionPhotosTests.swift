@@ -61,9 +61,9 @@ struct SessionPhotosTests {
 
         let item = try #require(session.photo(id: "A1"))
         #expect(session.isSent(item) && session.isInPhotos(item) && !item.isSentToDarkroom)
-        #expect(session.isEditLocked(item))
+        #expect(!session.isEditLocked(item))
         #expect(session.darkroomCount == 0)
-        #expect(session.exportPlan().entries.first { $0.item.id == "A1" }?.status == .skipped(.darkroom))
+        #expect(session.exportPlan().entries.first { $0.item.id == "A1" }?.status == .notExported)
         #expect(session.toast?.text == "Added 1 RAW file to Photos")
         #expect(session.toast?.subtext?.contains("Album “\(folder.lastPathComponent)”") == true)
     }
@@ -186,13 +186,13 @@ struct SessionPhotosTests {
         #expect(session.isSendingToDarkroom == false)
     }
 
-    @Test func folderTargetStillMovesFilesAndNeverCallsImporter() async throws {
+    @Test func folderTargetCopiesFilesAndNeverCallsImporter() async throws {
         let importer = FakeImporter()
         let (session, folder) = try make(.init(pairs: ["A1"]), importer: importer)
         session.toggleDarkroom()
         await session.sendToDarkroom(target: .folder)
         #expect(importer.calls.isEmpty)
-        #expect(exists(folder, "Darkroom/A1.ARW") && !exists(folder, "A1.ARW"))
+        #expect(exists(folder, "Darkroom/A1.ARW") && exists(folder, "A1.ARW"))
     }
 
     @Test func sidecarStoreRoundTripsAssetIDAndClearsIt() throws {

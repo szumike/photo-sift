@@ -106,10 +106,10 @@ struct SessionDecisionTests {
         let (session, _) = try make(.init(pairs: ["A1", "A2"], jpegOnly: ["A3"]))
         #expect(session.exportCount == 3)
         session.toggleDarkroom()
-        #expect(session.exportCount == 2)
+        #expect(session.exportCount == 3)
         session.next()
         session.delete()
-        #expect(session.exportCount == 1)
+        #expect(session.exportCount == 2)
         #expect(session.deletedCount == 1)
     }
 
@@ -119,12 +119,12 @@ struct SessionDecisionTests {
         await session.sendToDarkroom()
         #expect(exists(folder, "Darkroom/A1.ARW"))
         #expect(exists(folder, "A1.JPG"))
-        #expect(!exists(folder, "A1.ARW"))
+        #expect(exists(folder, "A1.ARW"))
         #expect(session.photo(id: "A1")?.isSentToDarkroom == true)
         #expect(session.darkroomCount == 0)
-        #expect(session.toast?.text == "Moved 1 RAW file to Darkroom/")
-        #expect(session.toast?.subtext == "JPEGs stay in place.")
-        #expect(session.exportCount == 1)
+        #expect(session.toast?.text == "Copied 1 RAW file to Darkroom/")
+        #expect(session.toast?.subtext == "Files in the folder stay in place.")
+        #expect(session.exportCount == 2)
     }
 
     @Test func exportCopiesAndCountDropsToZero() async throws {
@@ -181,7 +181,7 @@ struct SessionDecisionTests {
         let (session, _) = try make(.init(pairs: ["A1"], jpegOnly: ["A2"], rawOnly: ["A3"]))
         #expect(session.exportStatuses == ["A1": .notExported, "A2": .notExported, "A3": .skipped(.rawOnly)])
         session.toggleDarkroom()
-        #expect(session.exportStatuses["A1"] == .skipped(.darkroom))
+        #expect(session.exportStatuses["A1"] == .notExported)
         session.toggleDarkroom()
         await session.runExport(plan: session.exportPlan())
         #expect(session.exportStatuses["A1"] == .current)

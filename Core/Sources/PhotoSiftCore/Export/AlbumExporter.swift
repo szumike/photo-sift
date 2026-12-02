@@ -149,7 +149,6 @@ public struct AlbumExporter: Sendable {
 
     private func status(of item: PhotoItem, state: SidecarState, edit: EditParams?) -> ExportStatus {
         if state.markedForDeletion { return .skipped(.deletion) }
-        if item.isSentToDarkroom || state.markedForDarkroom || state.photosAssetID != nil { return .skipped(.darkroom) }
         guard let jpegURL = item.jpegURL else { return .skipped(.rawOnly) }
 
         let destination = albumURL.appendingPathComponent(jpegURL.lastPathComponent)

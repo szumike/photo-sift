@@ -1,6 +1,6 @@
 # Workflow Photo Sift
 
-Photo Sift służy do szybkiej selekcji zdjęć z Sony A7 III (JPEG + ARW) na MacBooku. Przeglądam JPEG-i i usuwam słabe ujęcia. RAW-y zdjęć do mocnej obróbki wysyłam do „Ciemni”, czyli folderu dla Lightrooma. Pozostałe zdjęcia, po ewentualnej lekkiej poprawce, eksportuję do folderu z gotowymi zdjęciami. Oryginały nigdy nie są modyfikowane.
+Photo Sift służy do szybkiej selekcji zdjęć z Sony A7 III (JPEG + ARW) na MacBooku. Przeglądam JPEG-i i usuwam słabe ujęcia. RAW-y zdjęć do mocnej obróbki wysyłam do „Ciemni”, czyli folderu dla Lightrooma. Wszystkie pozostawione zdjęcia, także te z Ciemni, po ewentualnej lekkiej poprawce eksportuję jako JPEG do folderu z gotowymi zdjęciami. Oryginały nigdy nie są modyfikowane.
 
 ## Proces krok po kroku
 
@@ -10,8 +10,8 @@ Photo Sift służy do szybkiej selekcji zdjęć z Sony A7 III (JPEG + ARW) na Ma
 3. Usuwam słabe zdjęcia: duplikaty, nieostre. Pewne od razu (⌫), wątpliwe oznaczam **do usunięcia** (X) i decyduję do eksportu.
 4. Zdjęcia do lekkiej obróbki poprawiam: kadr, prostowanie, balans bieli.
 5. Zdjęcia do mocnej obróbki oznaczam jako **Ciemnia**.
-6. Klikam **Do Ciemni**: oznaczone RAW-y trafiają do `Ciemnia/`.
-7. Klikam **Eksportuj**: oznaczone do usunięcia trafiają do Kosza, a pozostawione zdjęcia do `Album/`.
+6. Klikam **Do Ciemni**: kopie oznaczonych RAW-ów trafiają do `Ciemnia/`. Oryginały zostają w folderze sesji.
+7. Klikam **Eksportuj**: oznaczone do usunięcia trafiają do Kosza, a pozostawione zdjęcia (razem z tymi z Ciemni) do `Album/`.
 8. Na folderze `Ciemnia/` uruchamiam Lightrooma i eksportuję z niego gotowe zdjęcia do `Album/`, z oryginalnymi nazwami plików.
 
 ## Język i nazwy folderów
@@ -117,7 +117,7 @@ Usunięcie natychmiast przenosi do Kosza cały komplet: JPEG, ARW i XMP. Nie dot
 
 - Edycje to parametry zapisane w pliku XMP. Oryginalny JPEG nigdy nie jest zmieniany.
 - Edycje zostają po eksporcie, więc każdą można później zmienić i wyeksportować ponownie.
-- Zdjęć oznaczonych jako Ciemnia nie da się edytować.
+- Ciemnia nie blokuje edycji: JPEG zdjęcia oznaczonego lub wysłanego do Ciemni edytuję i eksportuję jak każde inne.
 - ⌘Z cofa, a ⇧⌘Z ponawia edycje bieżącego zdjęcia: suwaki, kadr, kąt, orientację, reset i wklejenie ustawień. Krok powstaje dopiero po puszczeniu myszy: całe przeciągnięcie suwaka lub kadru, od wciśnięcia do puszczenia, to jeden krok. Historia jest osobna dla każdego zdjęcia i trwa do zamknięcia folderu. Tylko skróty, bez przycisków. Usuwania, oznaczenia Ciemni, wysyłki do Ciemni i eksportu nie da się cofnąć.
 - Panel edycji nie pokazuje wskaźnika „Zapisano”: zapis jest automatyczny i nie wymaga uwagi.
 
@@ -150,22 +150,22 @@ Usunięcie natychmiast przenosi do Kosza cały komplet: JPEG, ARW i XMP. Nie dot
 
 - Oznaczenie „Ciemnia” niczego od razu nie przenosi.
 - **Cel „Do Ciemni” wybiera się w Ustawieniach (⌘,):**
-  - **Folder `Ciemnia/`** (domyślnie): ARW i jego XMP są przenoszone do podfolderu `Ciemnia/`, jak opisano niżej.
-  - **Zdjęcia (Photos):** do aplikacji Zdjęcia trafia **tylko plik RAW**, do albumu o nazwie folderu sesji. Jeśli taki album już istnieje, zdjęcia są do niego dodawane. Pliki w folderze sesji zostają bez zmian. Aplikacja zapamiętuje w XMP pary, że zdjęcie wysłano (identyfikator zdjęcia w bibliotece), żeby nie dodać go drugi raz. Takie zdjęcie jest traktowane jak wysłane do Ciemni: edycja zablokowana, pomijane w eksporcie.
+  - **Folder `Ciemnia/`** (domyślnie): ARW i jego XMP są kopiowane do podfolderu `Ciemnia/`, jak opisano niżej.
+  - **Zdjęcia (Photos):** do aplikacji Zdjęcia trafia **tylko plik RAW**, do albumu o nazwie folderu sesji. Jeśli taki album już istnieje, zdjęcia są do niego dodawane. Pliki w folderze sesji zostają bez zmian. Aplikacja zapamiętuje w XMP pary, że zdjęcie wysłano (identyfikator zdjęcia w bibliotece), żeby nie dodać go drugi raz. Takie zdjęcie jest traktowane jak wysłane do Ciemni. Jego JPEG dalej można edytować i trafia do eksportu.
   - Jeśli usunę takie zdjęcie w aplikacji Zdjęcia, naciśnięcie P na nim w Photo Sift zdejmuje znacznik wysłania (zdjęcie jest znów oznaczone jako Ciemnia) i można je wysłać ponownie. Bez P „Do Ciemni” go nie wyśle, bo licznik i arkusz pokazują dokładnie to, co zostanie wysłane.
   - Jeśli pojedynczego pliku nie da się dodać, pozostałe zostają dodane, a komunikat podaje nazwę i powód błędu.
 - Zdjęcia bez pliku RAW (sam JPEG) nie da się oznaczyć jako Ciemnia. Aplikacja pokazuje komunikat „Brak pliku RAW — nie można wysłać do Ciemni”.
-- Przycisk **Do Ciemni** przenosi oznaczone `DSC01234.ARW` razem z ich `DSC01234.xmp` do podfolderu `Ciemnia/`.
+- Przycisk **Do Ciemni** kopiuje oznaczone `DSC01234.ARW` i ich `DSC01234.xmp` do podfolderu `Ciemnia/`. RAW zawsze zostaje w folderze sesji, a XMP w folderze sesji zachowuje edycje JPEG-a. Na dysku APFS kopia RAW-a nie zajmuje dodatkowego miejsca.
 - JPEG zostaje w folderze głównym.
 
 ## Eksport: gotowe zdjęcia w folderze `Album/`
 
-Przycisk **Eksportuj** zapisuje do podfolderu `Album/` wszystkie pozostawione zdjęcia, z wyjątkiem oznaczonych jako Ciemnia:
+Przycisk **Eksportuj** zapisuje do podfolderu `Album/` wszystkie pozostawione zdjęcia z JPEG-iem, także oznaczone lub wysłane do Ciemni:
 
 - zdjęcia bez edycji są kopiowane 1:1, bez ponownej kompresji. Na dysku APFS taka kopia nie zajmuje dodatkowego miejsca,
 - zdjęcia z edycjami są renderowane do JPEG-a (jakość ok. 95%) z zachowanym EXIF-em (aparat, obiektyw, ISO, przysłona, czas, data, GPS).
 
-Do `Album/` Lightroom eksportuje też zdjęcia obrobione w Ciemni. Zdjęcia z Ciemni są pomijane w eksporcie z Photo Sift, żeby oryginalny JPEG z aparatu nie zderzył się z plikiem z Lightrooma o tej samej nazwie.
+Zdjęcie z Ciemni idzie więc w dwa miejsca: RAW do Ciemni, JPEG do `Album/`. Jeśli Lightroom wyeksportuje do `Album/` plik o tej samej nazwie, nadpisze JPEG z Photo Sift (albo zapyta o to Lightroom). Taki plik Photo Sift uzna potem za obcy i nie będzie go zmieniać.
 
 W `Album/` są wyłącznie pliki JPEG: bez plików XMP i bez ukrytych plików Photo Sift.
 
@@ -173,12 +173,12 @@ W `Album/` są wyłącznie pliki JPEG: bez plików XMP i bez ukrytych plików Ph
 
 - Poza kliknięciem „Eksportuj” Photo Sift nigdy nie zmienia `Album/`.
 - „Eksportuj” dodaje nowe pozostawione zdjęcia i renderuje ponownie zdjęcia ze zmienionymi edycjami. Niezmienionych nie rusza.
-- Eksport niczego z `Album/` nie usuwa. Kopia zdjęcia usuniętego lub wysłanego do Ciemni po wcześniejszym eksporcie zostaje w `Album/`, a usuwam ją ręcznie w Finderze.
+- Eksport niczego z `Album/` nie usuwa. Kopia zdjęcia usuniętego po wcześniejszym eksporcie zostaje w `Album/`, a usuwam ją ręcznie w Finderze.
 - Photo Sift rozpoznaje swoje pliki po ich zawartości, bez listy eksportów:
   - kopia bez edycji jest identyczna z oryginałem,
   - plik z edycjami ma w metadanych osadzonych w samym JPEG-u znacznik Photo Sift i odcisk parametrów edycji, po którym widać, czy jest aktualny.
 - Każdy inny plik w `Album/`, np. z Lightrooma, jest obcy i nigdy nie jest zmieniany ani usuwany.
-- Wysłanie do Ciemni usuwa pola Photo Sift z XMP RAW-a, żeby nie przeszły do eksportu z Lightrooma.
+- Wysłanie do Ciemni usuwa pola Photo Sift z kopii XMP w `Ciemnia/`, żeby nie przeszły do eksportu z Lightrooma.
 - `Album/` zarządza Photo Sift: zdjęcie usunięte z `Album/` w Finderze wróci przy następnym eksporcie.
 
 ## Edycje i oznaczenia trzymamy w plikach XMP

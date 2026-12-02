@@ -205,12 +205,11 @@ struct SessionUndoTests {
         let (session, _) = try make(.init(pairs: ["A1"], rawOnly: ["R1"]))
         session.updateEdit { $0.temperature = 30 }
         session.toggleDarkroom()
-        #expect(session.isEditLocked(session.currentPhoto!))
-        #expect(!session.canUndo)
-        session.undoEdit()
-        #expect(temperature(session) == 30)
-        session.toggleDarkroom()
+        #expect(!session.isEditLocked(session.currentPhoto!))
         session.undoEdit()
         #expect(temperature(session) == 0)
+        session.next()                                     // R1
+        #expect(session.isEditLocked(session.currentPhoto!))
+        #expect(!session.canUndo)
     }
 }

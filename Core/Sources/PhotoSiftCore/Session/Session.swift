@@ -143,10 +143,8 @@ public final class Session {
     /// The RAW already left for Darkroom: moved to `Ciemnia/` or imported into Photos.
     public func isSent(_ item: PhotoItem) -> Bool { item.isSentToDarkroom || isInPhotos(item) }
 
-    /// Darkroom photos and RAW-only photos cannot be edited.
-    public func isEditLocked(_ item: PhotoItem) -> Bool {
-        item.isRawOnly || isSent(item) || isMarked(item)
-    }
+    /// Only RAW-only photos cannot be edited; Darkroom does not lock the JPEG.
+    public func isEditLocked(_ item: PhotoItem) -> Bool { item.isRawOnly }
 
     /// Edit of the current photo, or the identity edit when it has none.
     public var currentEditParams: EditParams? {
@@ -513,7 +511,7 @@ public final class Session {
         toast = Toast(
             tr("Settings pasted: \(L10n.photos(applied))", "Wklejono ustawienia: \(L10n.photos(applied))"),
             subtext: skipped > 0
-                ? tr("Skipped \(skipped) (Darkroom or RAW only)", "Pominięto \(skipped) (Ciemnia lub tylko RAW)")
+                ? tr("Skipped \(skipped) (RAW only)", "Pominięto \(skipped) (tylko RAW)")
                 : nil
         )
     }
@@ -549,14 +547,11 @@ public final class Session {
 
         for id in report.moved {
             guard let index = photos.firstIndex(where: { $0.id == id }) else { continue }
-            photos[index].rawURL = nil
             photos[index].isSentToDarkroom = true
-            states[id] = SidecarState()
-            histories[id] = nil
         }
         refreshExportCount()
 
-        var details = [tr("JPEGs stay in place.", "JPEG-i zostały na miejscu.")]
+        var details = [tr("Files in the folder stay in place.", "Pliki w folderze zostały na miejscu.")]
         if !report.conflicts.isEmpty {
             let conflicts = report.conflicts.joined(separator: ", ")
             details.append(tr(
@@ -570,7 +565,7 @@ public final class Session {
         }
         let moved = L10n.rawFiles(report.moved.count)
         toast = Toast(
-            tr("Moved \(moved) to \(darkroomFolder)/", "Przeniesiono \(moved) do \(darkroomFolder)/"),
+            tr("Copied \(moved) to \(darkroomFolder)/", "Skopiowano \(moved) do \(darkroomFolder)/"),
             subtext: details.joined(separator: " ")
         )
     }
@@ -615,7 +610,6 @@ public final class Session {
             // The asset exists even if the XMP write fails: keep it in memory so this session never imports it again.
             if !persistNow(state, for: current) { unsavedIDs.append(item.id) }
             states[item.id] = state
-            histories[item.id] = nil
             added += 1
         }
         refreshExportCount()

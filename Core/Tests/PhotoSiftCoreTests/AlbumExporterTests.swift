@@ -77,20 +77,20 @@ import Testing
         #expect(setup.status("A") == .current)
     }
 
-    @Test func darkroomAndRawOnlyAreSkipped() async throws {
+    @Test func darkroomIsExportedAndRawOnlySkipped() async throws {
         var setup = try makeSetup()
         setup.states["A"] = SidecarState(markedForDarkroom: true)
         var items = setup.items
         let sentIndex = try #require(items.firstIndex { $0.id == "B" })
         items[sentIndex].isSentToDarkroom = true
         let plan = setup.exporter.plan(items: items, states: setup.states)
-        #expect(plan.entries.first { $0.item.id == "A" }?.status == .skipped(.darkroom))
-        #expect(plan.entries.first { $0.item.id == "B" }?.status == .skipped(.darkroom))
+        #expect(plan.entries.first { $0.item.id == "A" }?.status == .notExported)
+        #expect(plan.entries.first { $0.item.id == "B" }?.status == .notExported)
         #expect(plan.entries.first { $0.item.id == "D" }?.status == .skipped(.rawOnly))
 
         let summary = await setup.exporter.run(plan: plan)
-        #expect(summary.copied == 1)
-        #expect(try albumFiles(setup) == ["C.JPG"])
+        #expect(summary.copied == 3)
+        #expect(try albumFiles(setup) == ["A.JPG", "B.JPG", "C.JPG"])
     }
 
     @Test func reExportWithoutChangesWritesNothing() async throws {

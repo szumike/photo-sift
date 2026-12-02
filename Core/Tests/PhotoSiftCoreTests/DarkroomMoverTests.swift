@@ -47,10 +47,11 @@ struct DarkroomMoverTests {
         #expect(report.moved == ["DSC00001"])
         #expect(report.conflicts.isEmpty && report.failures.isEmpty)
         #expect(exists(darkroom.appendingPathComponent("DSC00001.ARW")))
-        #expect(!exists(photo.rawURL!))
+        #expect(exists(photo.rawURL!))
         #expect(exists(photo.jpegURL!))
-        // Only photosift fields were present, so the cleared sidecar disappears.
-        #expect(!exists(photo.sidecarURL))
+        // The session XMP stays with the JPEG's edits; the Darkroom copy held only photosift fields, so it disappears.
+        #expect(exists(photo.sidecarURL))
+        #expect(!exists(darkroom.appendingPathComponent("DSC00001.xmp")))
     }
 
     @Test func movedSidecarHasNoPhotoSiftFieldsButKeepsForeignOnes() throws {
@@ -61,7 +62,7 @@ struct DarkroomMoverTests {
         _ = DarkroomMover(sessionFolder: fixture.url).send([photo])
 
         let moved = fixture.url.appendingPathComponent("Darkroom/DSC00001.xmp")
-        #expect(!exists(photo.sidecarURL))
+        #expect(exists(photo.sidecarURL))
         let text = try String(contentsOf: moved, encoding: .utf8)
         #expect(text.contains("Rating"))
         #expect(!text.contains("photosift"))

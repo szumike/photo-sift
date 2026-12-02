@@ -122,8 +122,8 @@ private struct ExportSheetContent: View {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "info.circle").font(.system(size: 13))
                 Text(tr(
-                    "Export never removes anything from \(album)/. Copies of photos deleted or sent to the Darkroom after an earlier export have to be removed by hand in Finder.",
-                    "Eksport niczego z \(album)/ nie usuwa. Kopie zdjęć usuniętych lub wysłanych do Ciemni po wcześniejszym eksporcie usuń ręcznie w Finderze."))
+                    "Export never removes anything from \(album)/. Copies of photos deleted after an earlier export have to be removed by hand in Finder.",
+                    "Eksport niczego z \(album)/ nie usuwa. Kopie zdjęć usuniętych po wcześniejszym eksporcie usuń ręcznie w Finderze."))
                     .font(.system(size: 12))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("sheet.export.note")
@@ -134,11 +134,7 @@ private struct ExportSheetContent: View {
     }
 
     private var skippedText: String {
-        var text = tr("\(plan.darkroomSkippedCount) in Darkroom", "\(plan.darkroomSkippedCount) w Ciemni")
-        if plan.rawOnlySkippedCount > 0 {
-            text += tr(", \(plan.rawOnlySkippedCount) RAW only", ", \(plan.rawOnlySkippedCount) tylko RAW")
-        }
-        return text
+        tr("\(plan.rawOnlySkippedCount) RAW only", "\(plan.rawOnlySkippedCount) tylko RAW")
     }
 
     private func counter(_ value: Int, _ label: String, id: String) -> some View {

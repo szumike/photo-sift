@@ -96,8 +96,8 @@ struct DarkroomSheet: View {
         switch target {
         case .folder:
             tr(
-                "\(L10n.rawFiles(count)) will be moved to \(session.folderNames.darkroom)/ (together with their XMP files). JPEG files stay in place.",
-                "\(L10n.rawFiles(count)) zostanie przeniesionych do \(session.folderNames.darkroom)/ (razem z plikami XMP). Pliki JPEG zostają na miejscu.")
+                "\(L10n.rawFiles(count)) will be copied to \(session.folderNames.darkroom)/ (together with their XMP files). Files in the folder stay in place.",
+                "\(L10n.rawFiles(count)) zostanie skopiowanych do \(session.folderNames.darkroom)/ (razem z plikami XMP). Pliki w folderze zostają na miejscu.")
         case .photos:
             tr(
                 "\(L10n.rawFiles(count)) will be added to the “\(albumTitle)” album in Photos. Files in the folder stay unchanged.",
