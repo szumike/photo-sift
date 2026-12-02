@@ -9,6 +9,12 @@ All notable changes to Photo Sift. The format follows [Keep a Changelog](https:/
 
 The version lives in `MARKETING_VERSION` in `PhotoSift/PhotoSift.xcodeproj/project.xcproj`. The build number (`CURRENT_PROJECT_VERSION`) goes up by 1 with every release. Every release has a `vX.Y.Z` tag.
 
+## 0.10.2 - 2026-12-02
+
+### Changed
+
+- `.gitignore` ignores every `assets*` folder in the repository root (e.g. `assets copy/`), so test photos never land in the repository.
+
 ## 0.10.1 - 2026-12-02
 
 ### Changed

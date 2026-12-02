@@ -1,5 +1,6 @@
-# Prawdziwe zdjęcia testowe — duże, nie trafiają do repozytorium
-assets/
+# Prawdziwe zdjęcia testowe — duże, nie trafiają do repozytorium.
+# Każdy folder assets* w katalogu głównym (assets/, „assets copy/” itd.).
+/assets*/
 
 # Xcode / SwiftPM
 xcuserdata/
