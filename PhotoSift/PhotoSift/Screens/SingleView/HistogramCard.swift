@@ -1,8 +1,7 @@
 import PhotoSiftCore
 import SwiftUI
 
-/// Hidden tools mode: histogram of the current photo with its edits (crop included), as the first card of the
-/// side panel. Luminance in grey with the red, green and blue channels over it; while M is held it shows the
+/// Histogram of the current photo with its edits (crop included), fixed at the top of the side panel in every mode. Luminance in grey with the red, green and blue channels over it; while M is held it shows the
 /// photo without light and colour changes, like the stage. Identifier: `histogram`.
 struct HistogramCard: View {
     let session: Session

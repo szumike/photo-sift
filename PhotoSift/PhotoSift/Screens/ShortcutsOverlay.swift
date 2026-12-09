@@ -37,12 +37,14 @@ struct ShortcutsOverlay: View {
             Shortcut(label: tr("Open photo from the grid", "Otwórz zdjęcie z siatki"), keys: ["Enter", tr("double-click", "dwuklik")], id: "Enterdwuklik"),
             Shortcut(label: tr("Filters: All / Darkroom / Edited / To delete", "Filtry: Wszystkie / Ciemnia / Edytowane / Do usunięcia"), keys: ["⌘1", "⌘2", "⌘3", "⌘4"]),
             Shortcut(label: tr("Open folder", "Otwórz folder"), keys: ["⌘O"]),
+            Shortcut(label: tr("New window (another instance)", "Nowe okno (kolejna instancja)"), keys: ["⌘N"]),
             Shortcut(label: tr("Settings", "Ustawienia"), keys: ["⌘,"]),
         ]),
         Group(title: tr("Decisions", "Decyzje"), items: [
             Shortcut(label: tr("Move to Trash right away", "Usuń od razu do Kosza"), keys: ["⌫"]),
             Shortcut(label: tr("Mark for deletion on export", "Do usunięcia przy eksporcie"), keys: ["X"]),
             Shortcut(label: tr("Darkroom", "Ciemnia"), keys: ["P"]),
+            Shortcut(label: tr("Export photo to the album folder", "Eksportuj zdjęcie do folderu albumu"), keys: ["⌘E"]),
         ]),
         Group(title: tr("Preview (hold)", "Podgląd (przytrzymaj)"), items: [
             Shortcut(label: tr("Zoom", "Zoom"), keys: ["Z"]),

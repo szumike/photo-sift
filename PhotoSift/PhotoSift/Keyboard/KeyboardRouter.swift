@@ -91,6 +91,11 @@ final class KeyboardRouter {
         guard let session = model.session else { return false }
         guard model.screen == .browse else { return false }
         if event.isARepeat && modifiers.isEmpty && [.character("z"), .character("m"), .character("b"), .character("c"), .character("x"), .character("f"), .character("p"), .delete].contains(key) { return true }
+        // ⌘E: export the current photo (or the grid selection) to Album/, in every view.
+        if modifiers == .command && key == .character("e") {
+            model.exportTargets()
+            return true
+        }
         if model.viewState.isPresenting { return handlePresentation(key, modifiers, session, model) }
         if modifiers.isEmpty && key == .character("f") {
             model.startPresentation(in: window)

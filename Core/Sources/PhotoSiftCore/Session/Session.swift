@@ -730,6 +730,86 @@ public final class Session {
 
     public func cancelExport() { exportTask?.cancel() }
 
+    /// ⌘E / context menu: exports the current photo or the grid selection to Album/ without a sheet.
+    /// Unlike `runExport`, nothing is moved to the Trash: photos marked for deletion are skipped.
+    @discardableResult
+    public func exportTargets() async -> ExportSummary {
+        guard !isExporting else { return ExportSummary() }
+        let items = targetIDs.compactMap(photo(id:))
+        guard !items.isEmpty else { return ExportSummary() }
+        flushPendingSaves()
+        let plan = exporter.plan(items: items, states: states)
+        guard plan.pendingCount > 0 else {
+            toast = nothingToExportToast(plan)
+            return ExportSummary()
+        }
+        isExporting = true
+        let exporter = exporter
+        let task = Task.detached { await exporter.run(plan: plan) }
+        exportTask = task
+        let summary = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+        exportTask = nil
+        isExporting = false
+        refreshExportCount()
+        toast = exportTargetsToast(plan: plan, summary: summary)
+        return summary
+    }
+
+    private func exportTargetsToast(plan: ExportPlan, summary: ExportSummary) -> Toast {
+        let album = folderNames.album
+        let written = summary.copied + summary.rendered
+        let pending = plan.entries.filter { $0.status == .notExported || $0.status == .changed }
+        let label = pending.count == 1 && written == 1 ? pending[0].item.id : L10n.photos(written)
+        var details: [String] = []
+        if !summary.failed.isEmpty {
+            let failed = summary.failed.joined(separator: ", ")
+            details.append(tr("Couldn’t save: \(failed).", "Nie udało się zapisać: \(failed)."))
+        }
+        let skipped = plan.entries.count - pending.count
+        if skipped > 0 { details.append(tr("Skipped: \(skipped).", "Pominięte: \(skipped).")) }
+        if summary.wasCancelled { details.append(tr("Export was stopped.", "Eksport został zatrzymany.")) }
+        if written == 0 {
+            return Toast(tr("Nothing saved to \(album)/", "Nic nie zapisano w \(album)/"), subtext: details.joined(separator: " "))
+        }
+        return Toast(
+            tr("\(label) → \(album)/", "\(label) → \(album)/"),
+            subtext: details.isEmpty ? nil : details.joined(separator: " ")
+        )
+    }
+
+    /// Why none of the targets needs writing; for one photo the reason is named.
+    private func nothingToExportToast(_ plan: ExportPlan) -> Toast {
+        let album = folderNames.album
+        guard plan.entries.count == 1, let entry = plan.entries.first else {
+            return Toast(
+                tr("Nothing to export", "Nic do eksportu"),
+                subtext: tr(
+                    "The selected photos are up to date in \(album)/, marked for deletion or RAW only.",
+                    "Zaznaczone zdjęcia są aktualne w \(album)/, do usunięcia albo tylko RAW."
+                )
+            )
+        }
+        let id = entry.item.id
+        switch entry.status {
+        case .current:
+            return Toast(tr("\(id) is up to date in \(album)/", "\(id) jest aktualne w \(album)/"))
+        case .skipped(.deletion):
+            return Toast(
+                tr("\(id) is marked for deletion", "\(id) jest do usunięcia"),
+                subtext: tr("Press X to unmark it, then export.", "Zdejmij oznaczenie (X) i eksportuj ponownie.")
+            )
+        case .skipped:
+            return Toast(tr("\(id) has no JPEG to export", "\(id) nie ma JPEG-a do eksportu"))
+        case .conflict:
+            return Toast(
+                tr("\(album)/ already has another \(id) file", "W \(album)/ jest już obcy plik \(id)"),
+                subtext: tr("Photo Sift won’t overwrite it.", "Photo Sift go nie nadpisze.")
+            )
+        case .notExported, .changed:
+            return Toast(tr("Nothing to export", "Nic do eksportu"))
+        }
+    }
+
     // MARK: Helpers
 
     static var noRawText: String { tr("No RAW file — can’t send to Darkroom", "Brak pliku RAW — nie można wysłać do Ciemni") }

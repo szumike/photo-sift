@@ -14,6 +14,18 @@ Photo Sift służy do szybkiej selekcji zdjęć z Sony A7 III (JPEG + ARW) na Ma
 7. Klikam **Eksportuj**: oznaczone do usunięcia trafiają do Kosza, a pozostawione zdjęcia (razem z tymi z Ciemni) do `Album/`.
 8. Na folderze `Ciemnia/` uruchamiam Lightrooma i eksportuję z niego gotowe zdjęcia do `Album/`, z oryginalnymi nazwami plików.
 
+## Menu Plik
+
+- **Nowe (⌘N)** uruchamia kolejną instancję Photo Sift z własnym oknem, więc można mieć otwartych kilka folderów naraz. Każda instancja ma własny folder. Ustawienia i lista ostatnich folderów są wspólne. Zmiana Ustawień w jednej instancji dociera do pozostałych dopiero po ich ponownym uruchomieniu. Zdjęcie otwierane z Findera trafia do jednej z otwartych instancji.
+- Nie należy otwierać tego samego folderu w dwóch instancjach: obie zapisują te same pliki XMP i ostatni zapis wygrywa.
+- **Otwórz… (⌘O)** wybiera folder. **Otwórz ostatnie** pokazuje te same foldery co ekran startowy. **Wyczyść menu** czyści listę w menu i na ekranie startowym. Obie pozycje są wyłączone, gdy otwarty jest arkusz albo trwa eksport lub wysyłka do Ciemni.
+- **Eksportuj do Album/ (⌘E)**: zob. „Eksport jednego zdjęcia”. Nazwa folderu w menu pochodzi z Ustawień.
+- Kolejność w menu: Nowe, Otwórz…, Otwórz ostatnie, Eksportuj do Album/, a na końcu systemowe Zamknij (⌘W).
+
+## Menu Widok
+
+- **Pokaż siatkę (G)** / **Pokaż pojedyncze zdjęcie (G)** działa jak G. Pozycja nie ma przypisanego klawisza w menu, bo samo G w menu działałoby też przy pisaniu w polu tekstowym Ustawień. Skrót G obsługuje aplikacja. Wyłączona w trybie F i przy otwartym arkuszu.
+
 ## Język i nazwy folderów
 
 - Interfejs jest po angielsku (domyślnie) albo po polsku. Język wybiera się w Ustawieniach (⌘,) i zmienia się od razu, bez ponownego uruchamiania. Dokumentacja zostaje po polsku i używa polskich nazw z interfejsu.
@@ -33,6 +45,7 @@ Pliki o tej samej nazwie bazowej (`DSC01234.JPG` i `DSC01234.ARW`) aplikacja pok
 ## Przeglądanie
 
 - **Metadane przy każdym zdjęciu:** model aparatu, obiektyw, ISO, przysłona (f), czas naświetlania, ogniskowa, data wykonania.
+- **Histogram** jest zawsze widoczny na samej górze prawego panelu: w widoku pojedynczym, w siatce i w edycji. Pokazuje bieżące zdjęcie z edycjami (z kadrem): jasność na szaro, a na niej kanały R, G, B. Przy przytrzymaniu M pokazuje zdjęcie bez zmian światła i koloru.
 - **Zoom** w miejscu kursora, do oceny ostrości: przytrzymanie Z albo przytrzymanie przycisku myszy na zdjęciu. Poziom powiększenia (100 / 150 / 200 / 300%, domyślnie 100%) wybiera się w oknie Ustawienia (⌘,); aplikacja go pamięta. W trakcie zoomu = przybliża, a - oddala o jeden stopień. Zmieniony poziom zostaje zapamiętany i widać go w Ustawieniach.
 - **Przed/po:** przytrzymanie M pokazuje zdjęcie bez zmian światła i koloru (temperatura, tint, ekspozycja, kontrast, vibrance). Kadr i prostowanie zostają widoczne.
 - **Podgląd RAW:** przytrzymanie B pokazuje prawdziwe wywołanie pliku ARW (bez edycji Photo Sift), do porównania z JPEG-iem. Zdjęcie bez RAW-a pokazuje „Brak RAW”.
@@ -64,6 +77,8 @@ Pliki o tej samej nazwie bazowej (`DSC01234.JPG` i `DSC01234.ARW`) aplikacja pok
 | Usuń od razu do Kosza | ⌫ |
 | Do usunięcia przy eksporcie (przełącz) | X |
 | Ciemnia (przełącz) | P |
+| Eksportuj zdjęcie do `Album/` (bieżące lub zaznaczone w siatce) | ⌘E |
+| Nowa instancja aplikacji (kolejne okno) | ⌘N |
 | Zoom (poziom z Ustawień) | przytrzymaj Z |
 | Przy zoomie: przybliż / oddal o stopień | = / - |
 | Przed/po | przytrzymaj M |
@@ -140,7 +155,6 @@ Usunięcie natychmiast przenosi do Kosza cały komplet: JPEG, ARW i XMP. Nie dot
   - Odwróć zamienia obszar maski na resztę zdjęcia. Pokaż maskę (O) zaznacza obszar maski na czerwono.
   - ⌫ przy otwartej masce usuwa maskę, nie zdjęcie. Esc lub przycisk z nazwą maski wraca do listy masek. Zmiana zdjęcia i wyjście z edycji zamykają maskę.
   - Maski są zapisane we współrzędnych całego (wyprostowanego) zdjęcia, więc zmiana kadru ich nie przesuwa względem treści.
-- Na górze prawego panelu, nad danymi zdjęcia, jest histogram bieżącego zdjęcia z edycjami (z kadrem): jasność na szaro, a na niej kanały R, G, B. Działa w widoku pojedynczym, w siatce i w edycji. Przy przytrzymaniu M pokazuje zdjęcie bez zmian światła i koloru.
 - Clarity to lokalny kontrast: na plusie maska wyostrzająca o dużym promieniu (ok. 1,2% dłuższego boku), na minusie zmiękczenie.
 - Wyłączenie trybu tylko chowa narzędzia. Ustawione wartości zostają w XMP i działają w podglądzie i eksporcie oraz znikają przy przytrzymaniu M.
 - ⇧⌘C / ⇧⌘V kopiują także nasycenie, clarity, krzywe, HSL i winietę. Maski nie są kopiowane: jak kadr, zostają przy swoim zdjęciu.
@@ -169,9 +183,24 @@ Zdjęcie z Ciemni idzie więc w dwa miejsca: RAW do Ciemni, JPEG do `Album/`. Je
 
 W `Album/` są wyłącznie pliki JPEG: bez plików XMP i bez ukrytych plików Photo Sift.
 
+### Eksport jednego zdjęcia (⌘E)
+
+- ⌘E, pozycja **Plik → Eksportuj do Album/** albo **Eksportuj do Album/** z menu pod prawym przyciskiem eksportuje od razu, bez arkusza, tylko bieżące zdjęcie. W siatce eksportuje wszystkie zaznaczone. W porównaniu eksportuje lewe (aktywne) zdjęcie. Działa też w trybie F i w trakcie edycji.
+- Zasady są te same co przy „Eksportuj”: zdjęcie bez edycji jest kopiowane 1:1, z edycjami renderowane, aktualnej kopii eksport nie zmienia, a obcego pliku nie nadpisuje.
+- Nic nie trafia do Kosza. Zdjęcie oznaczone do usunięcia (X) jest pomijane. Komunikat podaje powód: zdjęcie jest aktualne, do usunięcia, bez JPEG-a albo w `Album/` jest obcy plik o tej nazwie.
+- Po eksporcie komunikat „DSC01234 → Album/”. W siatce podaje liczbę zdjęć i liczbę pominiętych.
+
+### Menu pod prawym przyciskiem
+
+Zdjęcie na scenie, miniatura na pasku miniatur i miniatura w siatce mają menu: **Eksportuj do Album/** (⌘E), **Do Ciemni / Bez Ciemni** (P), **Do usunięcia / Bez usuwania** (X) i **Pokaż w Finderze** (zaznacza JPEG, a gdy go nie ma, ARW).
+
+- Pozycje działają tak samo jak skróty. Kliknięcie prawym na miniaturze najpierw ustawia ją jako bieżące zdjęcie.
+- W siatce kliknięcie prawym na zaznaczonej miniaturze działa na całe zaznaczenie, a na niezaznaczonej zaznacza tylko ją, jak w Finderze.
+- W porównaniu menu ma tylko lewe (aktywne) zdjęcie. W trakcie edycji scena nie ma menu, bo prawy przycisk zostaje dla narzędzi.
+
 ### Album zmienia się tylko przy eksporcie, a eksport tylko dodaje i aktualizuje
 
-- Poza kliknięciem „Eksportuj” Photo Sift nigdy nie zmienia `Album/`.
+- Poza eksportem („Eksportuj” albo ⌘E) Photo Sift nigdy nie zmienia `Album/`.
 - „Eksportuj” dodaje nowe pozostawione zdjęcia i renderuje ponownie zdjęcia ze zmienionymi edycjami. Niezmienionych nie rusza.
 - Eksport niczego z `Album/` nie usuwa. Kopia zdjęcia usuniętego po wcześniejszym eksporcie zostaje w `Album/`, a usuwam ją ręcznie w Finderze.
 - Photo Sift rozpoznaje swoje pliki po ich zawartości, bez listy eksportów:
@@ -193,7 +222,8 @@ Para JPEG + ARW ma wspólny plik `DSC01234.xmp`, a Lightroom czyta go jako plik 
 - Przyciski i kafle bez obwódek: rozróżnia je tylko tło.
 - Przyciski decyzji na pasku (Usuń, Do usunięcia, Ciemnia, Edycja) to same ikony z podpowiedzią po najechaniu. Gdy okno jest wąskie, filtry pokazują ikony z licznikami zamiast nazw.
 - Suwaki bez dodatkowych linii czy znaczników pod spodem.
-- Dolny kafel panelu bocznego sięga do dołu okna, jak w prototypie.
+- Panel boczny od góry: histogram, dane zdjęcia, a pod nimi Stan albo w edycji narzędzia. Dolny kafel sięga do dołu okna, jak w prototypie.
+- Histogram stoi w miejscu. Wszystko pod nim (dane zdjęcia i Stan albo narzędzia edycji) przewija się razem.
 - Suwak temperatury ma zakres -200…+200. Wartości -100…+100 działają jak od początku, dalej balans przesuwa się mocniej (do ok. 3000 K / 15000 K).
 - Kadr zmienia się przeciągnięciem rogu albo krawędzi. Przeciągnięcie krawędzi zachowuje proporcję, przeciwległą krawędź i środek kadru wzdłuż przeciąganej krawędzi. Kadr dosunięty do krawędzi zdjęcia przesuwa się wzdłuż niej.
 - Suwak ma fokus klawiatury: strzałki ↑/↓ zmieniają ekspozycję o 0,1 EV, a pozostałe suwaki o 5.

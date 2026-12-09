@@ -29,6 +29,7 @@ import SwiftUI
                 }
         }
         .defaultSize(width: 1400, height: 880)
+        .commands { PhotoCommands(model: model) }
         Settings {
             SettingsView()
                 .environment(model)

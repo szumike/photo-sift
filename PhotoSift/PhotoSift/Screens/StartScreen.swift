@@ -76,7 +76,8 @@ struct StartScreen: View {
 
     @ViewBuilder
     private var recents: some View {
-        let folders = model.recentFoldersStore.folders()
+        // Reading `recentsVersion` rebuilds the list after File → Open Recent → Clear Menu.
+        let folders = model.recentsVersion >= 0 ? model.recentFoldersStore.folders() : []
         if !folders.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 Text(tr("RECENT FOLDERS", "OSTATNIE FOLDERY"))

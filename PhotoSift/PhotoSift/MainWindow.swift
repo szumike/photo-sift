@@ -188,6 +188,7 @@ final class AppModel {
 
     /// Asks for a folder (folders only) and opens it.
     func chooseFolder() {
+        guard canOpenFolder else { return }
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
@@ -304,6 +305,60 @@ final class AppModel {
         } else {
             session.enterEdit(tool: tool)
         }
+    }
+
+    /// G is available: a folder with photos is open, no sheet and not in F mode (as `KeyboardRouter`).
+    var canToggleGrid: Bool {
+        session != nil && screen == .browse && sheet == nil && !viewState.isPresenting
+    }
+
+    /// View menu: grid ↔ single photo, like G.
+    func toggleGrid() {
+        guard canToggleGrid, let session else { return }
+        showShortcuts = false
+        session.toggleView()
+    }
+
+    /// Opening another folder would not interrupt a sheet, an export or a send to Darkroom.
+    var canOpenFolder: Bool {
+        guard sheet == nil, let session else { return sheet == nil }
+        return !session.isExporting && !session.isSendingToDarkroom
+    }
+
+    /// Bumped by File → Open Recent → Clear Menu, so the menu and the start screen rebuild.
+    var recentsVersion = 0
+
+    /// File → New (⌘N): launches another Photo Sift instance, so several folders can be open at once.
+    /// Each instance has its own window and folder; settings and recent folders are shared.
+    func openNewInstance() {
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, error in
+            guard error != nil else { return }
+            Task { @MainActor [weak self] in
+                self?.show(Toast(tr("Couldn’t open a new window", "Nie udało się otworzyć nowego okna")))
+            }
+        }
+    }
+
+    /// ⌘E is available: a folder with photos is open and no sheet or export is running.
+    var canExportTargets: Bool {
+        guard let session, screen == .browse, sheet == nil else { return false }
+        return !session.isExporting && !session.targetIDs.isEmpty
+    }
+
+    /// ⌘E / File menu / context menu: exports the current photo or the grid selection to Album/, without a sheet.
+    func exportTargets() {
+        guard canExportTargets, let session else { return }
+        Task { await session.exportTargets() }
+    }
+
+    /// Context menu "Show in Finder": selects the targets' JPEG (or RAW when there is none) in Finder.
+    func revealTargets() {
+        guard let session else { return }
+        let urls = session.targetIDs.compactMap(session.photo(id:)).compactMap { $0.jpegURL ?? $0.rawURL }
+        guard !urls.isEmpty else { return }
+        NSWorkspace.shared.activateFileViewerSelecting(urls)
     }
 
     /// Opens a sheet only when it has something to do.

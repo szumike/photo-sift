@@ -64,6 +64,10 @@ struct GridCell: View {
             session.select(item.id, modifiers: modifiers)
         }
         .simultaneousGesture(TapGesture(count: 2).onEnded { session.openInSingle(item.id) })
+        // Right-click outside the selection acts on that photo alone, as in Finder.
+        .photoContextMenu(session: session, item: item) {
+            if !session.selection.contains(item.id) { session.select(item.id) }
+        }
         .help(title)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)

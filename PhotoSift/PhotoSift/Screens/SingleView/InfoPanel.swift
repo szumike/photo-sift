@@ -36,34 +36,41 @@ struct InfoPanel: View {
     @State private var loaded: LoadedMetadata?
 
     var body: some View {
-        GeometryReader { geometry in
-            ScrollView {
-                // The last card takes the height left over, down to the bottom of the window.
-                VStack(spacing: 8) {
-                    if let item = session.currentPhoto {
-                        if model.hiddenToolsEnabled {
-                            HistogramCard(session: session)
-                        }
-                        card { details(item) }
-                        if session.mode == .edit {
-                            EditPanel(session: session)
-                                .frame(maxHeight: .infinity)
+        // Only the histogram stays in place; the photo details and the card below scroll together.
+        VStack(spacing: 8) {
+            if session.currentPhoto != nil {
+                HistogramCard(session: session)
+                    .padding(.trailing, 8)
+            }
+            GeometryReader { geometry in
+                ScrollView {
+                    // The last card takes the height left over, down to the bottom of the window.
+                    VStack(spacing: 8) {
+                        if let item = session.currentPhoto {
+                            card { details(item) }
+                            if session.mode == .edit {
+                                EditPanel(session: session)
+                                    .frame(maxHeight: .infinity)
+                            } else {
+                                card(fillsHeight: true) { stateSection(item) }
+                            }
                         } else {
-                            card(fillsHeight: true) { stateSection(item) }
-                        }
-                    } else {
-                        card(fillsHeight: true) {
-                            Text(tr("No photo selected.", "Brak wybranego zdjęcia."))
-                                .font(.system(size: 13))
-                                .foregroundStyle(Palette.secondaryText)
+                            card(fillsHeight: true) {
+                                Text(tr("No photo selected.", "Brak wybranego zdjęcia."))
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(Palette.secondaryText)
+                            }
                         }
                     }
+                    .padding(.trailing, 8)
+                    // The bottom inset is inside the scrolled content, so the last card ends with its rounded
+                    // corners above the edge instead of being cut flat by it.
+                    .padding(.bottom, 8)
+                    .frame(minHeight: geometry.size.height)
                 }
-                .padding(.trailing, 8)
-                .padding(.vertical, 8)
-                .frame(minHeight: geometry.size.height)
             }
         }
+        .padding(.top, 8)
         .task(id: session.currentID) {
             guard let item = session.currentPhoto else { return }
             loaded = LoadedMetadata(id: item.id, value: await Self.readMetadata(of: item))

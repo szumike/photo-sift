@@ -27,19 +27,7 @@ struct EditPanel: View {
     private var editor: some View {
         VStack(alignment: .leading, spacing: 0) {
             tabs
-            switch session.tool {
-            case .color: WhiteBalanceSection(session: session, showsHiddenTools: model.hiddenToolsEnabled)
-            case .crop: CropSection(session: session)
-            case .masks:
-                if !model.hiddenToolsEnabled {
-                    WhiteBalanceSection(session: session, showsHiddenTools: false)
-                } else if let (mask, index) = selectedMask {
-                    MaskPanel(session: session, mask: mask, index: index)
-                } else {
-                    MaskListSection(session: session, params: session.currentEditParams)
-                        .padding(.top, 16)
-                }
-            }
+            tools
             Spacer(minLength: 18)
             HStack(spacing: 6) {
                 beforeButton
@@ -51,6 +39,23 @@ struct EditPanel: View {
         .padding(.bottom, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.panelSurface, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    @ViewBuilder
+    private var tools: some View {
+        switch session.tool {
+        case .color: WhiteBalanceSection(session: session, showsHiddenTools: model.hiddenToolsEnabled)
+        case .crop: CropSection(session: session)
+        case .masks:
+            if !model.hiddenToolsEnabled {
+                WhiteBalanceSection(session: session, showsHiddenTools: false)
+            } else if let (mask, index) = selectedMask {
+                MaskPanel(session: session, mask: mask, index: index)
+            } else {
+                MaskListSection(session: session, params: session.currentEditParams)
+                    .padding(.top, 16)
+            }
+        }
     }
 
     /// The mask open for editing: only in the hidden tools mode and only when the current photo has it.

@@ -53,6 +53,18 @@ struct PersistenceTests {
         }
     }
 
+    @Test func clearRemovesEveryRecentFolder() {
+        withDefaults { defaults in
+            let store = RecentFoldersStore(defaults: defaults, folderExists: { _ in true })
+            store.record(folder("/p/one"))
+            store.record(folder("/p/two"))
+            store.clear()
+            #expect(store.folders().isEmpty)
+            store.record(folder("/p/three"))
+            #expect(store.folders().map(\.path) == ["/p/three"])
+        }
+    }
+
     @Test func missingFoldersAreSkippedOnRead() throws {
         try withDefaults { defaults in
             let existing = FileManager.default.temporaryDirectory

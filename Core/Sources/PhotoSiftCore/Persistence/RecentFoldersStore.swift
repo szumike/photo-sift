@@ -45,6 +45,11 @@ public struct RecentFoldersStore {
         save(Array(updated.prefix(Self.limit)))
     }
 
+    /// File → Open Recent → Clear Menu.
+    public func clear() {
+        defaults.removeObject(forKey: Self.key)
+    }
+
     private func stored() -> [RecentFolder] {
         guard let data = defaults.data(forKey: Self.key) else { return [] }
         return (try? JSONDecoder().decode([RecentFolder].self, from: data)) ?? []

@@ -124,6 +124,7 @@ private struct FilmstripThumb: View {
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
         .accessibilityIdentifier("filmstrip.thumb.\(item.id)")
         .help(title)
+        .photoContextMenu(session: session, item: item) { session.select(item.id) }
         .task(id: item.id) { image = try? await model.loader.thumbnail(for: item) }
     }
 

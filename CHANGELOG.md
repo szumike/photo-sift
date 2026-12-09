@@ -9,6 +9,19 @@ All notable changes to Photo Sift. The format follows [Keep a Changelog](https:/
 
 The version lives in `MARKETING_VERSION` in `PhotoSift/PhotoSift.xcodeproj/project.xcproj`. The build number (`CURRENT_PROJECT_VERSION`) goes up by 1 with every release. Every release has a `vX.Y.Z` tag.
 
+## 0.11.0 - 2026-12-09
+
+### Added
+
+- ⌘E exports the current photo (or the grid selection) to `Album/` at once, without the export sheet. Same rules as “Export”, but nothing goes to the Trash: photos marked for deletion are skipped, and the message says why a photo was not exported. Also in the File menu as “Export to `Album/`” (the folder name from Settings).
+- File menu: New (⌘N) launches another Photo Sift instance, so several folders can be open at once; Open… (⌘O); Open Recent with Clear Menu. Export to `Album/` sits in the same group, so Close stays last.
+- View menu: Show Grid / Show Single Photo (same as G).
+- Right-click menu on the photo, filmstrip thumbnails and grid thumbnails: Export to `Album/`, Darkroom, Mark for deletion, Show in Finder.
+
+### Changed
+
+- The histogram is always shown (not only in the hidden tools mode), fixed at the top of the side panel: everything below it (photo details, status or edit tools) scrolls, the histogram stays in place.
+
 ## 0.10.2 - 2026-12-02
 
 ### Changed

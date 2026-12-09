@@ -143,6 +143,9 @@ struct PhotoPane: View {
         ZStack {
             if isEditing {
                 EditStage(session: session)
+            } else if item.id == session.currentID {
+                // Only the active photo has the menu: in the comparison the right one takes no decisions.
+                photo(item).photoContextMenu(session: session, item: item)
             } else {
                 photo(item)
             }
